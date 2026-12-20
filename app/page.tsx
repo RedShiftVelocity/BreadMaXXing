@@ -328,7 +328,7 @@ export default function Home() {
             <div className="card">
               {!editingVision ? (
                 <>
-                  <p style={{ fontFamily: "Georgia, serif", fontSize: 22, lineHeight: 1.5, margin: "4px 0" }}>{vision || "No vision written yet."}</p>
+                  <p style={{ fontSize: 18, lineHeight: 1.5, margin: "4px 0" }}>{vision || "No vision written yet."}</p>
                   <p>
                     <button className="ghost" onClick={() => setEditingVision(true)} aria-label="Edit vision" title="Edit vision">✎ Edit</button>
                   </p>

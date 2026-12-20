@@ -24,8 +24,8 @@ function Spark({ m }: { m: Metric }) {
   const ty = 36 - ((m.target - lo) / span) * 32;
   return (
     <svg viewBox="0 0 100 40" style={{ width: "100%", height: 56 }} aria-label={`${m.name} trend`}>
-      <line x1="0" x2="100" y1={ty} y2={ty} stroke="#ffd166" strokeDasharray="3 3" strokeWidth="0.7" />
-      <polyline points={xy} fill="none" stroke="#f26b2a" strokeWidth="1.6" />
+      <line x1="0" x2="100" y1={ty} y2={ty} stroke="#999" strokeDasharray="3 3" strokeWidth="0.7" />
+      <polyline points={xy} fill="none" stroke="#171717" strokeWidth="1.6" />
     </svg>
   );
 }
