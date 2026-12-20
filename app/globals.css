@@ -1,89 +1,80 @@
+/* Vercel-style UI: light, neutral, black/white/gray, blue links */
 :root{
-  --night:#0b0f2e; --night2:#141a45; --card:#171d47; --cream:#fff3d6;
-  --lav:#c7c9de; --dim:#9a9dc0; --gold:#ffd166; --orange:#f26b2a; --purple:#8b7bc7;
-  --line:rgba(255,243,214,.18);
+  --bg:#fafafa; --card:#fff; --text:#171717; --dim:#666; --faint:#888;
+  --line:#eaeaea; --line2:#d4d4d4; --blue:#0070f3;
+  --gold:#171717; --cream:#171717; --lav:#444; --night:#171717; --orange:#171717;
 }
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 700px at 50% -10%,var(--night2),var(--night) 60%);
-  color:var(--cream);font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
-.wrap{max-width:1060px;margin:0 auto;padding:36px 20px 80px}
-.eyebrow{color:var(--gold);text-transform:uppercase;letter-spacing:.18em;font-size:12px;font-weight:700}
-h1{font-family:Georgia,"Times New Roman",serif;font-size:56px;line-height:1.05;margin:8px 0}
-h1 .pop{color:var(--gold)}
-h2{font-family:Georgia,serif;font-weight:400;font-size:32px;margin:42px 0 14px}
-.sub{color:var(--lav);font-size:19px;max-width:640px}
-.sub em{color:var(--gold);font-family:Georgia,serif}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
-.card h3{font-family:Georgia,serif;font-weight:400;font-size:25px;margin:0 0 6px}
-.why{color:var(--lav);margin:0 0 14px}
-.bar{height:10px;border-radius:99px;background:rgba(255,243,214,.12);overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--orange),var(--gold));border-radius:99px}
-.metric{margin:14px 0}.metric .row{display:flex;justify-content:space-between;gap:10px}
-.metric .name{font-weight:650}.metric .val{color:var(--lav)}
-.badge{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12.5px;color:var(--lav);margin-right:6px}
-.badge.gold{color:var(--night);background:var(--gold);border-color:var(--gold);font-weight:700}
-button,.btn{background:var(--gold);color:var(--night);border:0;border-radius:99px;
-  padding:10px 20px;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost{background:transparent;color:var(--cream);border:1px solid var(--line)}
-input,textarea,select{background:rgba(11,15,46,.6);border:1px solid var(--line);color:var(--cream);
-  border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;width:100%}
-label{font-size:13px;color:var(--dim);display:block;margin:12px 0 4px}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+h1{font-size:32px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px}
+h2{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:32px 0 12px}
+h3{font-size:16px;font-weight:600;margin:0 0 4px}
+.sub{color:var(--dim);font-size:15px;margin:0 0 8px}
+.small{color:var(--dim);font-size:13.5px}
+.eyebrow{color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:600}
+.wrap{max-width:1060px;margin:0 auto;padding:32px 20px 80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+.card h3{overflow-wrap:anywhere}
+.why{color:var(--dim);margin:0 0 12px}
+.bar{height:8px;border-radius:99px;background:#eaeaea;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:#171717;border-radius:99px}
+.metric{margin:14px 0}
+.metric .row{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.metric .name{font-weight:600;overflow-wrap:anywhere}
+.metric .val{color:var(--dim);white-space:nowrap}
+.badge{display:inline-block;border:1px solid var(--line2);border-radius:99px;padding:1px 9px;
+  font-size:12.5px;color:#444;background:#fff;margin-right:6px;white-space:nowrap}
+.badge.gold{background:#171717;color:#fff;border-color:#171717;font-weight:600}
+button,.btn{background:#171717;color:#fff;border:1px solid #171717;border-radius:6px;
+  padding:8px 16px;font-weight:500;font-size:14px;cursor:pointer;text-decoration:none;
+  white-space:nowrap;flex:none;min-height:38px;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{background:#333;text-decoration:none}
+button.ghost{background:#fff;color:var(--text);border:1px solid var(--line2)}
+button.ghost:hover{background:#fafafa;border-color:#999}
+input,textarea,select{background:#fff;border:1px solid var(--line2);color:var(--text);
+  border-radius:6px;padding:8px 12px;font:inherit;font-size:14px;width:100%;min-height:38px;min-width:0}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--blue);border-color:var(--blue)}
+::placeholder{color:#999;opacity:1}
+label{font-size:13.5px;color:#444;display:block;margin:12px 0 4px;font-weight:500}
 form.card{max-width:560px}
-.task{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--lav)}
-.task.done span{text-decoration:line-through;color:var(--dim)}
-a{color:var(--gold)}
-.small{color:var(--dim);font-size:14px}
-.stars{color:var(--gold);letter-spacing:.4em}
-footer{margin-top:60px;color:var(--dim);font-size:14px}
-code{background:rgba(255,209,102,.14);padding:1px 7px;border-radius:7px}
-.shell{display:flex;min-height:100vh}
-.sidebar{width:230px;flex:none;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;background:rgba(11,15,46,.55)}
-.brand{font-family:Georgia,serif;font-size:24px;margin:0}
-.sidebar nav{display:flex;flex-direction:column;gap:2px;margin-top:18px}
-.navitem{display:flex;align-items:center;gap:10px;background:transparent;color:var(--lav);text-align:left;padding:9px 12px;border-radius:12px;font-weight:600}
-.navitem:hover{background:rgba(255,243,214,.07);color:var(--cream)}
-.navitem.active{background:rgba(255,209,102,.16);color:var(--gold)}
-.navicon{width:18px;text-align:center}
-.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
-.content{flex:1;max-width:980px;padding:32px 28px 80px}
-.content h1{font-size:40px}
+.wrap form.card{max-width:none}
+.task{display:flex;gap:10px;align-items:center;padding:8px 0;color:var(--text);font-size:15px}
+.task.done span{color:var(--faint);text-decoration:line-through}
+.task input[type=checkbox]{width:18px;height:18px;accent-color:#171717;flex:none}
+code{background:#f5f5f5;border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:13px}
+input[type=file]{padding:6px 12px;color:var(--dim)}
+input[type=file]::file-selector-button{background:#171717;color:#fff;border:0;border-radius:6px;
+  padding:6px 14px;font-weight:500;margin-right:12px;cursor:pointer}
+footer{margin-top:48px;color:var(--faint);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+.topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;padding:0 20px;position:sticky;top:0;z-index:10}
+.topbar .logo{font-weight:700;font-size:17px;color:var(--text)}
+.topbar .crumb{color:var(--faint)}
+.topbar .spacer{flex:1}
+.avatar{width:30px;height:30px;border-radius:50%;background:#171717;color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.shell{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{width:220px;flex:none;border-right:1px solid var(--line);background:#fff;
+  padding:16px 10px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:600;font-size:15px;margin:0 8px}
+.sidebar nav{display:flex;flex-direction:column;gap:1px;margin-top:8px}
+.navitem{display:flex;align-items:center;gap:10px;background:transparent;color:#444;border:0;
+  text-align:left;padding:7px 10px;border-radius:6px;font-weight:400;font-size:14px;min-height:34px;justify-content:flex-start;width:100%}
+.navitem:hover{background:#f5f5f5;color:var(--text);text-decoration:none}
+.navitem.active{background:#f0f0f0;color:var(--text);font-weight:600}
+.navicon{width:18px;text-align:center;color:#666;flex:none;font-size:15px}
+.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding:12px 8px 0}
+.content{flex:1;max-width:1100px;padding:28px 32px 80px}
+.content h1{font-size:30px}
 @media (max-width:720px){
   .shell{flex-direction:column}
   .sidebar{width:auto;border-right:0;border-bottom:1px solid var(--line)}
   .sidebar nav{flex-direction:row;flex-wrap:wrap}
   .sidefoot{display:none}
   .content{padding:20px 16px 60px}
+  .grid{grid-template-columns:1fr}
 }
-/* formatting fixes: controls never wrap text, shared heights, tighter sections */
-button,.btn{white-space:nowrap;flex:none;min-height:42px;display:inline-flex;align-items:center;justify-content:center}
-input,select,textarea{min-height:42px;min-width:0}
-textarea{min-height:auto}
-.grid{align-items:start}
-.metric .row{flex-wrap:wrap;align-items:baseline}
-.metric .name{flex:1 1 auto}
-.metric .val{white-space:nowrap}
-.wrap h2{margin:30px 0 12px}
-.wrap form.card{max-width:none}
-input[type=file]{padding:8px 12px;color:var(--lav)}
-input[type=file]::file-selector-button{background:var(--gold);color:var(--night);border:0;border-radius:99px;padding:7px 16px;font-weight:700;margin-right:12px;cursor:pointer}
-.bar{min-height:10px}
-/* contrast + wrapping pass */
-:root{--dim:#b9bce0;--line:rgba(255,243,214,.32)}
-.small{font-size:14.5px;color:var(--dim)}
-label{color:var(--lav);font-size:14px}
-::placeholder{color:#a8abc9;opacity:1}
-input,select,textarea{border-color:rgba(255,243,214,.35);border-radius:12px}
-button,.btn{border-radius:12px}
-.badge{color:var(--lav);border-color:rgba(255,243,214,.35);font-size:13px}
-.content{max-width:1180px}
-.navitem{justify-content:flex-start}
-.navicon{font-size:17px;color:var(--gold);flex:none}
-.task input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);flex:none}
-.task{font-size:16.5px;padding:9px 0}
-.task.done span{color:var(--dim)}
-.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
-.card h3{overflow-wrap:anywhere}
-.metric .name,.metric .val{overflow-wrap:anywhere}
-.sidebar .small{color:var(--lav)}
-.eyebrow{font-size:13px}
