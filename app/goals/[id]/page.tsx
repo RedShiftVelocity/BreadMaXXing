@@ -48,6 +48,8 @@ export default function GoalPage() {
   const [subTitle, setSubTitle] = useState("");
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
   const [link, setLink] = useState({ toId: "", type: "related-to" });
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ title: "", why: "" });
 
   const load = useCallback(async () => {
     const [g, all] = await Promise.all([
@@ -138,11 +140,7 @@ export default function GoalPage() {
           <button className="ghost" onClick={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
             {goal.favorite ? "♥ Favorited" : "♡ Favorite"}
           </button>
-          <button className="ghost" onClick={async () => {
-            const title = prompt("Goal title", goal.title); if (!title) return;
-            const why = prompt("Why it matters", goal.why ?? "");
-            await patch(`/api/goals/${goal.id}`, { title, why: why ?? undefined }); load();
-          }}>Edit</button>
+          <button className="ghost" onClick={() => { setEditForm({ title: goal.title, why: goal.why ?? "" }); setEditing(!editing); }}>Edit</button>
           <button className="ghost" onClick={async () => {
             await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
             setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done."); load();
@@ -161,6 +159,23 @@ export default function GoalPage() {
         </div>
       </div>
 
+      {editing && (
+        <form className="card" style={{ marginTop: 14 }} onSubmit={async (e) => {
+          e.preventDefault();
+          await patch(`/api/goals/${goal.id}`, { title: editForm.title, why: editForm.why });
+          setEditing(false); setNote("Goal updated."); load();
+        }}>
+          <label>Goal name</label>
+          <input required value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
+          <label>Why it matters</label>
+          <input value={editForm.why} onChange={(e) => setEditForm({ ...editForm, why: e.target.value })} />
+          <p style={{ display: "flex", gap: 8 }}>
+            <button type="submit">Save</button>
+            <button type="button" className="ghost" onClick={() => setEditing(false)}>Cancel</button>
+          </p>
+        </form>
+      )}
+
       <h2>Metrics</h2>
       <div className="grid">
         {metrics.map((m, i) => (
@@ -174,6 +189,7 @@ export default function GoalPage() {
               <span className="small">{m.progress}% complete · started at {m.start}</span>
             </div>
             <Spark m={m} />
+            <p className="small" style={{ margin: "2px 0" }}>Trend — dashed line is the target ({m.target} {m.unit})</p>
             {m.logs.slice(-3).map((l, j) => (
               <p className="small" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
             ))}
@@ -225,7 +241,7 @@ export default function GoalPage() {
 
       <h2>Subgoals</h2>
       <div className="card">
-        {goal.subgoals.map((s) => <p key={s.id}>↳ <a href={`/goals/${s.id}`}>{s.title}</a></p>)}
+        {goal.subgoals.map((s) => <p key={s.id} style={{ margin: "6px 0" }}><a className="badge" href={`/goals/${s.id}`}>↳ {s.title}</a></p>)}
         {goal.subgoals.length === 0 && <p className="small">No subgoals yet.</p>}
         <form onSubmit={addSubgoal} style={{ display: "flex", gap: 8, marginTop: 10 }}>
           <input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" />
