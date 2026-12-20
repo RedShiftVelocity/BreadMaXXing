@@ -78,3 +78,30 @@ footer{margin-top:48px;color:var(--faint);font-size:13px;border-top:1px solid va
   .content{padding:20px 16px 60px}
   .grid{grid-template-columns:1fr}
 }
+
+/* spacing system: one scale everywhere */
+.content{padding:24px 32px 64px}
+.content h1,.wrap h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:18px;margin:28px 0 10px}
+h3{font-size:15px;margin:0 0 2px}
+p{margin:0 0 10px}
+.sub{margin:0 0 16px}
+.eyebrow{margin:0 0 8px;letter-spacing:.06em}
+.card{padding:16px}
+.card>*:first-child{margin-top:0}
+.card>*:last-child{margin-bottom:0}
+.grid{gap:12px}
+label{margin:10px 0 4px}
+label:first-child{margin-top:0}
+input,textarea,select{padding:7px 10px;min-height:36px;font-size:14px}
+button,.btn{padding:7px 14px;min-height:36px;font-size:14px}
+.metric{margin:10px 0}
+.task{padding:6px 0}
+.badge{margin:0 6px 6px 0}
+.sidebar{padding:12px 8px}
+.navitem{padding:6px 10px;min-height:32px}
+.topbar{height:52px;padding:0 16px}
+.shell{min-height:calc(100vh - 52px)}
+footer{margin-top:36px;padding-top:12px}
+.wrap{padding:24px 20px 64px}
+@media (max-width:720px){.content{padding:16px 14px 48px}.card{padding:14px}}

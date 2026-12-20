@@ -128,7 +128,7 @@ export default function GoalPage() {
       </aside>
     <main className="content">
       <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
-      <h1 style={{ fontSize: 44 }}>{goal.title}</h1>
+      <h1>{goal.title}</h1>
       {goal.why && <p className="sub">{goal.why}</p>}
       {note && <p className="badge gold">{note}</p>}
       <p>
