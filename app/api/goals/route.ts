@@ -1,8 +1,9 @@
-import { db, goalView, newId, stamp, DEFAULT_USER } from "@/lib/store";
+import { snapshot, goalView, insertGoal, insertMetric, insertRelation, newId, stamp, DEFAULT_USER, usingNeon } from "@/lib/store";
 import { ok, err, body } from "@/lib/http";
 
 export async function GET() {
-  return ok({ user: DEFAULT_USER, goals: db.goals.map(goalView) });
+  const s = await snapshot();
+  return ok({ user: DEFAULT_USER, storage: usingNeon() ? "neon" : "memory", goals: s.goals.map((g) => goalView(s, g)) });
 }
 export async function POST(req: Request) {
   const b = await body(req);
@@ -12,24 +13,16 @@ export async function POST(req: Request) {
     why: b.why ? String(b.why) : undefined,
     parentId: b.parentId ?? null, status: "active" as const, createdAt: stamp(),
   };
-  db.goals.push(goal);
-  if (b.parentId) db.relations.push({ id: newId("rel"), fromType: "subgoal", fromId: goal.id, toType: "goal", toId: b.parentId, type: "part-of" });
-  if (b.primaryMetric?.name) {
-    db.metrics.push({
-      id: newId("metric"), goalId: goal.id, role: "primary",
-      name: String(b.primaryMetric.name), unit: String(b.primaryMetric.unit ?? ""),
-      start: Number(b.primaryMetric.start ?? 0), current: Number(b.primaryMetric.current ?? b.primaryMetric.start ?? 0),
-      target: Number(b.primaryMetric.target ?? 100), logs: [],
-    });
-  }
-  for (const m of b.secondaryMetrics ?? []) {
-    if (!m?.name) continue;
-    db.metrics.push({
-      id: newId("metric"), goalId: goal.id, role: "secondary",
-      name: String(m.name), unit: String(m.unit ?? ""),
-      start: Number(m.start ?? 0), current: Number(m.current ?? m.start ?? 0),
-      target: Number(m.target ?? 100), logs: [],
-    });
-  }
-  return ok(goalView(goal), 201);
+  await insertGoal(goal);
+  if (b.parentId) await insertRelation({ id: newId("rel"), fromType: "subgoal", fromId: goal.id, toType: "goal", toId: b.parentId, type: "part-of" });
+  const mk = (m: any, role: "primary" | "secondary") => ({
+    id: newId("metric"), goalId: goal.id, role,
+    name: String(m.name), unit: String(m.unit ?? ""),
+    start: Number(m.start ?? 0), current: Number(m.current ?? m.start ?? 0),
+    target: Number(m.target ?? 100), logs: [],
+  });
+  if (b.primaryMetric?.name) await insertMetric(mk(b.primaryMetric, "primary"));
+  for (const m of b.secondaryMetrics ?? []) if (m?.name) await insertMetric(mk(m, "secondary"));
+  const s = await snapshot();
+  return ok(goalView(s, s.goals.find((x) => x.id === goal.id) ?? goal), 201);
 }
