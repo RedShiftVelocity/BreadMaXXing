@@ -1,4 +1,4 @@
-import { snapshot, goalView, connectionsOf, patchGoal } from "@/lib/store";
+import { snapshot, goalView, connectionsOf, patchGoal, deleteGoal } from "@/lib/store";
 import { ok, err, body } from "@/lib/http";
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -12,8 +12,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const b = await body(req);
   const cadence = b.checkinCadence === null || ["daily", "weekly", "monthly"].includes(b.checkinCadence) ? b.checkinCadence : undefined;
-  const goal = await patchGoal(id, { checkinCadence: cadence, status: b.status ? String(b.status) : undefined });
+  const goal = await patchGoal(id, {
+    checkinCadence: cadence,
+    status: b.status ? String(b.status) : undefined,
+    title: b.title ? String(b.title) : undefined,
+    why: b.why !== undefined ? String(b.why) : undefined,
+    area: b.area !== undefined ? (b.area ? String(b.area) : null) : undefined,
+    tags: Array.isArray(b.tags) ? b.tags.map(String) : undefined,
+    favorite: typeof b.favorite === "boolean" ? b.favorite : undefined,
+  });
   if (!goal) return err("goal not found", 404);
   const s = await snapshot();
   return ok(goalView(s, goal));
+}
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return (await deleteGoal(id)) ? ok({ deleted: id }) : err("goal not found", 404);
 }

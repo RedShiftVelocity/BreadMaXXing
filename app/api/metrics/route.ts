@@ -1,4 +1,4 @@
-import { snapshot, insertMetric, newId, progress } from "@/lib/store";
+import { snapshot, insertMetric, deleteMetric, promoteMetric, newId, progress } from "@/lib/store";
 import { ok, err, body } from "@/lib/http";
 export async function GET() {
   const s = await snapshot();
@@ -20,4 +20,17 @@ export async function POST(req: Request) {
   };
   await insertMetric(metric);
   return ok({ ...metric, progress: progress(metric) }, 201);
+}
+
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  return (await deleteMetric(id)) ? ok({ deleted: id }) : err("metric not found", 404);
+}
+export async function PATCH(req: Request) {
+  const b = await body(req);
+  if (b.promote && b.id) {
+    const m = await promoteMetric(String(b.id));
+    return m ? ok({ ...m, progress: progress(m) }) : err("metric not found", 404);
+  }
+  return err("nothing to patch");
 }

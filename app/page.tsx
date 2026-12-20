@@ -7,9 +7,12 @@ type Goal = {
   primaryMetric: Metric | null; secondaryMetrics: Metric[];
   subgoals: { id: string; title: string }[];
   checkinDue?: boolean; checkinCadence?: string | null;
+  area?: string | null; tags?: string[]; favorite?: boolean;
   tasks: { id: string; title: string; done: boolean }[];
 };
 type Checkin = { id: string; lookingFor?: string; found?: string; createdAt: string };
+type Habit = { id: string; title: string; days: string[] };
+const AREAS = ["Health", "Work", "Money", "Family", "Friends", "Learning", "Home", "Fun", "Spirit"];
 
 export default function Home() {
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -18,12 +21,22 @@ export default function Home() {
   const [note, setNote] = useState("");
   const [storage, setStorage] = useState("");
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
+  const [vision, setVision] = useState("");
+  const [habits, setHabits] = useState<Habit[]>([]);
+  const [habitTitle, setHabitTitle] = useState("");
+  const [query, setQuery] = useState("");
+  const [areaFilter, setAreaFilter] = useState("");
+  const today = new Date().toISOString().slice(0, 10);
 
   const load = useCallback(async () => {
-    const [g, c] = await Promise.all([
+    const [g, c, v, h] = await Promise.all([
       fetch("/api/goals").then((r) => r.json()),
       fetch("/api/checkins").then((r) => r.json()),
+      fetch("/api/vision").then((r) => r.json()),
+      fetch("/api/habits").then((r) => r.json()),
     ]);
+    setVision(v.vision ?? "");
+    setHabits(h.habits ?? []);
     setGoals(g.goals ?? []);
     setStorage(g.storage ?? "");
     setCheckins(c.checkins ?? []);
@@ -62,7 +75,33 @@ export default function Home() {
     load();
   }
 
-  const top = goals.filter((g) => !g.parentId);
+  async function saveVision() {
+    await fetch("/api/vision", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ vision }) });
+    setNote("Vision saved. That's the sky we're aiming at.");
+  }
+  async function addHabit(e: React.FormEvent) {
+    e.preventDefault();
+    await fetch("/api/habits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: habitTitle }) });
+    setHabitTitle(""); load();
+  }
+  async function toggleHabit(id: string) {
+    await fetch("/api/habits", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, day: today }) });
+    load();
+  }
+  async function importFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const data = JSON.parse(await f.text());
+    const r = await fetch("/api/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+    const out = await r.json();
+    setNote(r.ok ? `Imported ${out.added} new records.` : `Import failed: ${out.error}`);
+    load();
+  }
+
+  const top = goals.filter((g) => !g.parentId && g.status !== "done")
+    .filter((g) => !areaFilter || g.area === areaFilter)
+    .filter((g) => !query || (g.title + " " + (g.why ?? "") + " " + (g.tags ?? []).join(" ")).toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false));
 
   return (
     <main className="wrap">
@@ -75,13 +114,29 @@ export default function Home() {
       <p className="small">Signed in as admin@manishsinha.me (auth comes later){storage ? ` · storage: ${storage}` : ""} · <a href="/docs">API docs</a> · <a href="/api/export">export my data</a></p>
       {note && <p className="badge gold">{note}</p>}
 
+      <h2>Vision</h2>
+      <div className="card">
+        <textarea rows={2} value={vision} onChange={(e) => setVision(e.target.value)} />
+        <p><button className="ghost" onClick={saveVision}>Save vision</button></p>
+      </div>
+
       <h2>Your constellations</h2>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+        <input style={{ flex: 2 }} placeholder="Search goals, tags…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <select style={{ flex: 1 }} value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}>
+          <option value="">All life areas</option>
+          {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+        </select>
+      </div>
       <div className="grid">
         {top.map((g) => (
           <article className="card" key={g.id}>
             <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
             {g.why && <p className="why">{g.why}</p>}
             {g.checkinDue && <span className="badge gold">✦ check-in due</span>}
+            {g.favorite && <span className="badge gold">♥ favorite</span>}
+            {g.area && <span className="badge">{g.area}</span>}
+            {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
             {g.primaryMetric && (
               <div className="metric">
                 <div className="row">
@@ -112,6 +167,21 @@ export default function Home() {
             ))}
           </article>
         ))}
+      </div>
+
+      <h2>Daily habits</h2>
+      <div className="card">
+        {habits.map((h) => (
+          <label className="task" key={h.id}>
+            <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
+            <span>{h.title} <span className="small">· {h.days.length} days total</span></span>
+          </label>
+        ))}
+        {habits.length === 0 && <p className="small">No habits yet. Small and daily beats big and rare.</p>}
+        <form onSubmit={addHabit} style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <input required value={habitTitle} onChange={(e) => setHabitTitle(e.target.value)} placeholder="A small daily thing…" />
+          <button type="submit">Add habit</button>
+        </form>
       </div>
 
       <h2>Bring a goal</h2>
@@ -156,6 +226,8 @@ export default function Home() {
       <footer>
         <p className="stars">✦ ✦ ✦</p>
         <p>It&apos;s TBD, but it&apos;s TBD together. · <a href="/api/openapi.json">OpenAPI</a> · <a href="/llms.txt">llms.txt</a></p>
+        <label>Import an export file</label>
+        <input type="file" accept="application/json" onChange={importFile} style={{ maxWidth: 360 }} />
       </footer>
     </main>
   );

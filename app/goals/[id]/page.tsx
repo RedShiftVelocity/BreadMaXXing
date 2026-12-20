@@ -11,6 +11,7 @@ type Goal = {
   attachments: { id: string; url: string; name: string }[];
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
   checkinCadence?: string | null; checkinDue?: boolean;
+  area?: string | null; tags?: string[]; favorite?: boolean;
 };
 
 function Spark({ m }: { m: Metric }) {
@@ -28,6 +29,10 @@ function Spark({ m }: { m: Metric }) {
     </svg>
   );
 }
+
+const AREAS = ["Health", "Work", "Money", "Family", "Friends", "Learning", "Home", "Fun", "Spirit"];
+const patch = (url: string, data: unknown) =>
+  fetch(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
 
 const post = (url: string, data: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
@@ -128,6 +133,34 @@ export default function GoalPage() {
         </select>
       </p>
 
+      <div className="card" style={{ marginTop: 14 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button className="ghost" onClick={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
+            {goal.favorite ? "♥ Favorited" : "♡ Favorite"}
+          </button>
+          <button className="ghost" onClick={async () => {
+            const title = prompt("Goal title", goal.title); if (!title) return;
+            const why = prompt("Why it matters", goal.why ?? "");
+            await patch(`/api/goals/${goal.id}`, { title, why: why ?? undefined }); load();
+          }}>Edit</button>
+          <button className="ghost" onClick={async () => {
+            await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
+            setNote(goal.status === "done" ? "Back in the sky." : "Marked done. Look how far it came."); load();
+          }}>{goal.status === "done" ? "Reopen" : "Mark done"}</button>
+          <button className="ghost" onClick={async () => {
+            if (!confirm(`Delete "${goal.title}" and its metrics? This cannot be undone.`)) return;
+            await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
+            location.href = "/";
+          }}>Delete</button>
+          <select value={goal.area ?? ""} style={{ width: "auto" }} onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { area: e.target.value || null }); load(); }}>
+            <option value="">Life area…</option>
+            {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <input placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")} style={{ flex: 1 }}
+            onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
+        </div>
+      </div>
+
       <h2>The numbers, kindly</h2>
       <div className="grid">
         {metrics.map((m, i) => (
@@ -150,6 +183,15 @@ export default function GoalPage() {
                 onChange={(e) => setLogVals({ ...logVals, [m.id]: e.target.value })} placeholder={String(m.current)} />
               <button onClick={() => logMetric(m)}>Log it</button>
             </div>
+            <p style={{ display: "flex", gap: 8 }}>
+              {!(i === 0 && goal.primaryMetric) && (
+                <button className="ghost" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the ★ primary.`); load(); }}>Make ★ primary</button>
+              )}
+              <button className="ghost" onClick={async () => {
+                if (!confirm(`Delete metric "${m.name}"?`)) return;
+                await fetch(`/api/metrics?id=${m.id}`, { method: "DELETE" }); load();
+              }}>Delete metric</button>
+            </p>
           </article>
         ))}
         <form className="card" onSubmit={addSecondary}>
@@ -170,7 +212,8 @@ export default function GoalPage() {
         {goal.tasks.map((t) => (
           <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
             <input type="checkbox" checked={t.done} style={{ width: "auto" }} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-            <span>{t.title}</span>
+            <span style={{ flex: 1 }}>{t.title}</span>
+            <button className="ghost" type="button" onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
           </label>
         ))}
         {goal.tasks.length === 0 && <p className="small">No steps yet — one tiny step is plenty.</p>}
@@ -194,11 +237,14 @@ export default function GoalPage() {
       <div className="card">
         <div className="grid">
           {goal.attachments.map((a) => (
-            <a key={a.id} href={a.url} target="_blank" rel="noreferrer">
+            <div key={a.id}>
+            <a href={a.url} target="_blank" rel="noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={a.url} alt={a.name} style={{ width: "100%", borderRadius: 14 }} />
               <span className="small">{a.name}</span>
             </a>
+            <button className="ghost" onClick={async () => { await fetch(`/api/attachments?id=${a.id}`, { method: "DELETE" }); load(); }}>Remove</button>
+            </div>
           ))}
         </div>
         {goal.attachments.length === 0 && <p className="small">Nothing attached yet — progress photos welcome here.</p>}
