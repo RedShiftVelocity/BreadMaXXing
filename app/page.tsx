@@ -273,7 +273,7 @@ export default function Home() {
                 <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={t.done} onChange={(e) => toggleTask(t.id, e.target.checked)} />
                   <span style={{ flex: 1 }}>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null}</span>
-                  <button className="ghost" type="button" onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
+                  <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
                 </label>
               ))}
               {tasks.length === 0 && <p className="small">No tasks yet.</p>}

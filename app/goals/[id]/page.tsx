@@ -114,7 +114,19 @@ export default function GoalPage() {
   }
 
   return (
-    <main className="wrap">
+    <div className="shell">
+      <aside className="sidebar">
+        <p className="brand">BreadMaXXing</p>
+        <p className="small" style={{ marginTop: 0 }}>Goal planner</p>
+        <nav>
+          {[["today", "◐", "Today"], ["goals", "◎", "Goals"], ["tasks", "☑", "Tasks"], ["habits", "↻", "Habits"], ["checkins", "✎", "Check-ins"], ["vision", "◉", "Vision"], ["settings", "⚙", "Settings"]].map(([v, icon, label]) => (
+            <a key={v} href={`/#${v}`} className={`navitem ${v === "goals" ? "active" : ""}`} style={{ textDecoration: "none" }}>
+              <span className="navicon">{icon}</span> {label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+    <main className="content">
       <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
       <h1 style={{ fontSize: 44 }}>{goal.title}</h1>
       {goal.why && <p className="sub">{goal.why}</p>}
@@ -229,7 +241,7 @@ export default function GoalPage() {
           <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
             <input type="checkbox" checked={t.done} style={{ width: "auto" }} onChange={(e) => toggleTask(t.id, e.target.checked)} />
             <span style={{ flex: 1 }}>{t.title}</span>
-            <button className="ghost" type="button" onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
+            <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
           </label>
         ))}
         {goal.tasks.length === 0 && <p className="small">No tasks yet.</p>}
@@ -304,5 +316,6 @@ export default function GoalPage() {
 
       <footer><p>BreadMaXXing</p></footer>
     </main>
+    </div>
   );
 }
