@@ -1,0 +1,213 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+
+type Metric = { id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
+type Goal = {
+  id: string; title: string; why?: string; parentId?: string | null; status: string;
+  primaryMetric: Metric | null; secondaryMetrics: Metric[];
+  subgoals: { id: string; title: string }[];
+  tasks: { id: string; title: string; done: boolean }[];
+  attachments: { id: string; url: string; name: string }[];
+  connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
+};
+
+const post = (url: string, data: unknown) =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+
+export default function GoalPage() {
+  const { id } = useParams<{ id: string }>();
+  const [goal, setGoal] = useState<Goal | null>(null);
+  const [allGoals, setAllGoals] = useState<{ id: string; title: string }[]>([]);
+  const [note, setNote] = useState("");
+  const [logVals, setLogVals] = useState<Record<string, string>>({});
+  const [sec, setSec] = useState({ name: "", unit: "", target: "100" });
+  const [taskTitle, setTaskTitle] = useState("");
+  const [subTitle, setSubTitle] = useState("");
+  const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
+  const [link, setLink] = useState({ toId: "", type: "related-to" });
+
+  const load = useCallback(async () => {
+    const [g, all] = await Promise.all([
+      fetch(`/api/goals/${id}`).then((r) => r.json()),
+      fetch("/api/goals").then((r) => r.json()),
+    ]);
+    setGoal(g.id ? g : null);
+    setAllGoals((all.goals ?? []).filter((x: { id: string }) => x.id !== id));
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+
+  if (!goal) return <main className="wrap"><p className="small">Looking for this star… <a href="/">Back to the sky</a></p></main>;
+
+  const metrics = [goal.primaryMetric, ...goal.secondaryMetrics].filter(Boolean) as Metric[];
+
+  async function logMetric(m: Metric) {
+    const v = Number(logVals[m.id]);
+    if (Number.isNaN(v)) return;
+    await post(`/api/metrics/${m.id}/logs`, { value: v });
+    setNote(`Logged ${v} ${m.unit} for ${m.name}. Nice work showing up.`);
+    load();
+  }
+  async function addSecondary(e: React.FormEvent) {
+    e.preventDefault();
+    await post("/api/metrics", { goalId: goal!.id, role: "secondary", name: sec.name, unit: sec.unit, start: 0, current: 0, target: Number(sec.target) });
+    setSec({ name: "", unit: "", target: "100" }); setNote("A new ✦ secondary metric joins the constellation."); load();
+  }
+  async function addTask(e: React.FormEvent) {
+    e.preventDefault();
+    await post("/api/tasks", { title: taskTitle, goalId: goal!.id });
+    setTaskTitle(""); load();
+  }
+  async function toggleTask(tid: string, done: boolean) {
+    await fetch("/api/tasks", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: tid, done }) });
+    load();
+  }
+  async function addSubgoal(e: React.FormEvent) {
+    e.preventDefault();
+    await post("/api/goals", { title: subTitle, parentId: goal!.id });
+    setSubTitle(""); setNote("Subgoal added — a smaller star, same sky."); load();
+  }
+  async function addCheckin(e: React.FormEvent) {
+    e.preventDefault();
+    await post("/api/checkins", { goalId: goal!.id, ...checkin });
+    setCheckin({ lookingFor: "", found: "" }); setNote("Show & tell saved. Thanks for bringing it."); load();
+  }
+  async function addLink(e: React.FormEvent) {
+    e.preventDefault();
+    if (!link.toId) return;
+    await post("/api/relations", { fromType: "goal", fromId: goal!.id, toType: "goal", toId: link.toId, type: link.type });
+    setNote("Connection drawn between the stars."); load();
+  }
+  async function attach(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const form = new FormData();
+    form.set("file", file); form.set("entityType", "goal"); form.set("entityId", goal!.id);
+    const r = await fetch("/api/upload", { method: "POST", body: form });
+    const data = await r.json();
+    setNote(r.ok ? "Photo attached. Show-and-tell material!" : `Attach failed: ${data.error ?? r.status}`);
+    load();
+  }
+
+  return (
+    <main className="wrap">
+      <p className="eyebrow">✦ {goal.parentId ? "Subgoal" : "Goal"} · <a href="/">back to the sky</a></p>
+      <h1 style={{ fontSize: 44 }}>{goal.title}</h1>
+      {goal.why && <p className="sub">{goal.why}</p>}
+      {note && <p className="badge gold">{note}</p>}
+
+      <h2>The numbers, kindly</h2>
+      <div className="grid">
+        {metrics.map((m, i) => (
+          <article className="card" key={m.id}>
+            <div className="metric">
+              <div className="row">
+                <span className="name">{i === 0 && goal.primaryMetric ? "★" : "✦"} {m.name}</span>
+                <span className="val">{m.current} / {m.target} {m.unit}</span>
+              </div>
+              <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
+              <span className="small">{m.progress}% of the way · started at {m.start}</span>
+            </div>
+            {m.logs.slice(-3).map((l, j) => (
+              <p className="small" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
+            ))}
+            <label>Log a new value</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input type="number" step="any" value={logVals[m.id] ?? ""}
+                onChange={(e) => setLogVals({ ...logVals, [m.id]: e.target.value })} placeholder={String(m.current)} />
+              <button onClick={() => logMetric(m)}>Log it</button>
+            </div>
+          </article>
+        ))}
+        <form className="card" onSubmit={addSecondary}>
+          <h3>Add a ✦ secondary metric</h3>
+          <label>Name</label>
+          <input required value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Sleep" />
+          <label>Unit</label>
+          <input value={sec.unit} onChange={(e) => setSec({ ...sec, unit: e.target.value })} placeholder="hrs, kg, chapters…" />
+          <label>Target</label>
+          <input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
+          <p><button type="submit">Add metric</button></p>
+          <p className="small">Secondaries get their own chart. Only the ★ primary moves the headline progress.</p>
+        </form>
+      </div>
+
+      <h2>Small steps</h2>
+      <div className="card">
+        {goal.tasks.map((t) => (
+          <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
+            <input type="checkbox" checked={t.done} style={{ width: "auto" }} onChange={(e) => toggleTask(t.id, e.target.checked)} />
+            <span>{t.title}</span>
+          </label>
+        ))}
+        {goal.tasks.length === 0 && <p className="small">No steps yet — one tiny step is plenty.</p>}
+        <form onSubmit={addTask} style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="One small step…" />
+          <button type="submit">Add</button>
+        </form>
+      </div>
+
+      <h2>Subgoals</h2>
+      <div className="card">
+        {goal.subgoals.map((s) => <p key={s.id}>↳ <a href={`/goals/${s.id}`}>{s.title}</a></p>)}
+        {goal.subgoals.length === 0 && <p className="small">None yet. Big goals love smaller stars.</p>}
+        <form onSubmit={addSubgoal} style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="A smaller star…" />
+          <button type="submit">Add subgoal</button>
+        </form>
+      </div>
+
+      <h2>Photos &amp; attachments</h2>
+      <div className="card">
+        <div className="grid">
+          {goal.attachments.map((a) => (
+            <a key={a.id} href={a.url} target="_blank" rel="noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={a.url} alt={a.name} style={{ width: "100%", borderRadius: 14 }} />
+              <span className="small">{a.name}</span>
+            </a>
+          ))}
+        </div>
+        {goal.attachments.length === 0 && <p className="small">Nothing attached yet — progress photos welcome here.</p>}
+        <label>Attach a photo or file (25 MB max)</label>
+        <input type="file" onChange={attach} />
+      </div>
+
+      <h2>Connections</h2>
+      <div className="card">
+        {goal.connections.map((c) => (
+          <p key={c.id}><span className="badge">{c.type}</span> {c.fromLabel} → {c.toLabel}{c.note ? <span className="small"> · {c.note}</span> : null}</p>
+        ))}
+        {goal.connections.length === 0 && <p className="small">No connections yet. Goals rarely travel alone.</p>}
+        <form onSubmit={addLink}>
+          <label>Link this goal to another</label>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <select value={link.toId} onChange={(e) => setLink({ ...link, toId: e.target.value })} style={{ flex: 2 }}>
+              <option value="">Choose a goal…</option>
+              {allGoals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+            </select>
+            <select value={link.type} onChange={(e) => setLink({ ...link, type: e.target.value })} style={{ flex: 1 }}>
+              <option value="related-to">related to</option>
+              <option value="depends-on">depends on</option>
+              <option value="blocks">blocks</option>
+              <option value="contributes-to">contributes to</option>
+            </select>
+            <button type="submit">Draw the line</button>
+          </div>
+        </form>
+      </div>
+
+      <h2>Show &amp; tell</h2>
+      <form className="card" onSubmit={addCheckin}>
+        <label>What were you looking for?</label>
+        <input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
+        <label>What did you find?</label>
+        <textarea rows={3} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
+        <p><button type="submit">Share it</button></p>
+        <p className="small">Unfinished findings count. Listening counts too.</p>
+      </form>
+
+      <footer><p className="stars">✦ ✦ ✦</p><p>It&apos;s TBD, but it&apos;s TBD together.</p></footer>
+    </main>
+  );
+}
