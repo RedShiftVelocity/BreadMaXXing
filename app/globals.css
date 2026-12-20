@@ -55,3 +55,16 @@ code{background:rgba(255,209,102,.14);padding:1px 7px;border-radius:7px}
   .sidefoot{display:none}
   .content{padding:20px 16px 60px}
 }
+/* formatting fixes: controls never wrap text, shared heights, tighter sections */
+button,.btn{white-space:nowrap;flex:none;min-height:42px;display:inline-flex;align-items:center;justify-content:center}
+input,select,textarea{min-height:42px;min-width:0}
+textarea{min-height:auto}
+.grid{align-items:start}
+.metric .row{flex-wrap:wrap;align-items:baseline}
+.metric .name{flex:1 1 auto}
+.metric .val{white-space:nowrap}
+.wrap h2{margin:30px 0 12px}
+.wrap form.card{max-width:none}
+input[type=file]{padding:8px 12px;color:var(--lav)}
+input[type=file]::file-selector-button{background:var(--gold);color:var(--night);border:0;border-radius:99px;padding:7px 16px;font-weight:700;margin-right:12px;cursor:pointer}
+.bar{min-height:10px}
