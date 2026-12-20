@@ -68,3 +68,22 @@ textarea{min-height:auto}
 input[type=file]{padding:8px 12px;color:var(--lav)}
 input[type=file]::file-selector-button{background:var(--gold);color:var(--night);border:0;border-radius:99px;padding:7px 16px;font-weight:700;margin-right:12px;cursor:pointer}
 .bar{min-height:10px}
+/* contrast + wrapping pass */
+:root{--dim:#b9bce0;--line:rgba(255,243,214,.32)}
+.small{font-size:14.5px;color:var(--dim)}
+label{color:var(--lav);font-size:14px}
+::placeholder{color:#a8abc9;opacity:1}
+input,select,textarea{border-color:rgba(255,243,214,.35);border-radius:12px}
+button,.btn{border-radius:12px}
+.badge{color:var(--lav);border-color:rgba(255,243,214,.35);font-size:13px}
+.content{max-width:1180px}
+.navitem{justify-content:flex-start}
+.navicon{font-size:17px;color:var(--gold);flex:none}
+.task input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold);flex:none}
+.task{font-size:16.5px;padding:9px 0}
+.task.done span{color:var(--dim)}
+.grid{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.card h3{overflow-wrap:anywhere}
+.metric .name,.metric .val{overflow-wrap:anywhere}
+.sidebar .small{color:var(--lav)}
+.eyebrow{font-size:13px}
