@@ -1,0 +1,11 @@
+# BreadMaXXing API
+Base: /api  ·  OpenAPI: /api/openapi.json  ·  Human docs: /docs
+Default user (auth later): admin@manishsinha.me
+- GET /api/goals — goals with primaryMetric, secondaryMetrics, subgoals, tasks
+- POST /api/goals {title, why?, parentId?, primaryMetric{name,unit,start,current,target}, secondaryMetrics[]}
+- POST /api/metrics {goalId, role: primary|secondary, name, unit, start, current, target}
+- POST /api/metrics/{id}/logs {value, note?}
+- POST /api/tasks {title, goalId?, tracksMetricId?} · PATCH /api/tasks {id, done}
+- POST /api/checkins {goalId?, lookingFor?, found?}
+- POST /api/relations {fromType, fromId, toType, toId, type}
+- GET /api/connections?type=task&id=... — everything an entity connects to
