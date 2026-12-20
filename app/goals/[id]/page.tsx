@@ -59,7 +59,7 @@ export default function GoalPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (!goal) return <main className="wrap"><p className="small">Loading goal… <a href="/">Back to goals</a></p></main>;
+  if (!goal) return <main className="wrap"><p className="small">Loading goal… <a href="/#goals">Back to goals</a></p></main>;
 
   const metrics = [goal.primaryMetric, ...goal.secondaryMetrics].filter(Boolean) as Metric[];
 
@@ -113,7 +113,7 @@ export default function GoalPage() {
 
   return (
     <main className="wrap">
-      <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/">back to goals</a></p>
+      <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
       <h1 style={{ fontSize: 44 }}>{goal.title}</h1>
       {goal.why && <p className="sub">{goal.why}</p>}
       {note && <p className="badge gold">{note}</p>}
