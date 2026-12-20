@@ -72,7 +72,7 @@ export default function Home() {
         What are you working toward? Can we <em>please</em> see how it&apos;s going?
         Bring unfinished work — we can have a look together.
       </p>
-      <p className="small">Signed in as admin@manishsinha.me (auth comes later){storage ? ` · storage: ${storage}` : ""} · <a href="/docs">API docs</a></p>
+      <p className="small">Signed in as admin@manishsinha.me (auth comes later){storage ? ` · storage: ${storage}` : ""} · <a href="/docs">API docs</a> · <a href="/api/export">export my data</a></p>
       {note && <p className="badge gold">{note}</p>}
 
       <h2>Your constellations</h2>
