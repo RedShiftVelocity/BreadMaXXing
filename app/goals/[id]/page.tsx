@@ -10,6 +10,7 @@ type Goal = {
   tasks: { id: string; title: string; done: boolean }[];
   attachments: { id: string; url: string; name: string }[];
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
+  checkinCadence?: string | null; checkinDue?: boolean;
 };
 
 function Spark({ m }: { m: Metric }) {
@@ -111,6 +112,21 @@ export default function GoalPage() {
       <h1 style={{ fontSize: 44 }}>{goal.title}</h1>
       {goal.why && <p className="sub">{goal.why}</p>}
       {note && <p className="badge gold">{note}</p>}
+      <p>
+        {goal.checkinDue && <span className="badge gold">✦ check-in due — what did you find?</span>}{" "}
+        <label style={{ display: "inline" }}>Check in </label>
+        <select value={goal.checkinCadence ?? ""} style={{ width: "auto", display: "inline-block" }}
+          onChange={async (e) => {
+            await fetch(`/api/goals/${goal.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ checkinCadence: e.target.value || null }) });
+            setNote(e.target.value ? `We'll look together ${e.target.value}.` : "Check-ins off for this goal.");
+            load();
+          }}>
+          <option value="">whenever</option>
+          <option value="daily">daily</option>
+          <option value="weekly">weekly</option>
+          <option value="monthly">monthly</option>
+        </select>
+      </p>
 
       <h2>The numbers, kindly</h2>
       <div className="grid">

@@ -6,6 +6,7 @@ type Goal = {
   id: string; title: string; why?: string; parentId?: string | null; status: string;
   primaryMetric: Metric | null; secondaryMetrics: Metric[];
   subgoals: { id: string; title: string }[];
+  checkinDue?: boolean; checkinCadence?: string | null;
   tasks: { id: string; title: string; done: boolean }[];
 };
 type Checkin = { id: string; lookingFor?: string; found?: string; createdAt: string };
@@ -80,6 +81,7 @@ export default function Home() {
           <article className="card" key={g.id}>
             <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
             {g.why && <p className="why">{g.why}</p>}
+            {g.checkinDue && <span className="badge gold">✦ check-in due</span>}
             {g.primaryMetric && (
               <div className="metric">
                 <div className="row">

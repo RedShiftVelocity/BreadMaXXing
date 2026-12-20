@@ -22,6 +22,7 @@ export interface Metric {
 export interface Goal {
   id: string; owner: string; title: string; why?: string;
   parentId?: string | null; status: "active" | "tbd" | "done"; createdAt: string;
+  checkinCadence?: "daily" | "weekly" | "monthly" | null;
 }
 export interface Task {
   id: string; owner: string; title: string; goalId?: string | null;
@@ -103,6 +104,7 @@ async function ensureInit() {
     await q`create table if not exists tasks (id text primary key, owner text not null, title text not null, goal_id text, done boolean default false, created_at timestamptz default now())`;
     await q`create table if not exists checkins (id text primary key, owner text not null, goal_id text, looking_for text, found text, created_at timestamptz default now())`;
     await q`create table if not exists relations (id text primary key, from_type text not null, from_id text not null, to_type text not null, to_id text not null, type text not null, note text)`;
+    await q`alter table goals add column if not exists checkin_cadence text`;
     await q`create table if not exists attachments (id text primary key, owner text not null, entity_type text not null, entity_id text not null, url text not null, name text, created_at timestamptz default now())`;
     const rows = await q`select count(*)::int as n from goals`;
     if (rows[0].n === 0) {
@@ -134,7 +136,7 @@ export async function snapshot(): Promise<Snapshot> {
     q`select * from attachments order by created_at desc`,
   ]);
   return {
-    goals: goals.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, why: r.why ?? undefined, parentId: r.parent_id, status: r.status, createdAt: iso(r.created_at) })),
+    goals: goals.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, why: r.why ?? undefined, parentId: r.parent_id, status: r.status, createdAt: iso(r.created_at), checkinCadence: r.checkin_cadence ?? null })),
     metrics: metrics.map((r: any) => ({
       id: r.id, goalId: r.goal_id, role: r.role, name: r.name, unit: r.unit ?? "",
       start: Number(r.start_value), current: Number(r.current_value), target: Number(r.target_value),
@@ -209,12 +211,38 @@ export async function insertAttachment(a: Attachment) {
   await sql()`insert into attachments (id,owner,entity_type,entity_id,url,name,created_at) values (${a.id},${a.owner},${a.entityType},${a.entityId},${a.url},${a.name},${a.createdAt})`;
 }
 
+export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string }) {
+  if (!usingNeon()) {
+    const g = mem.goals.find((x) => x.id === id);
+    if (!g) return null;
+    if (patch.checkinCadence !== undefined) g.checkinCadence = patch.checkinCadence as Goal["checkinCadence"];
+    if (patch.status) g.status = patch.status as Goal["status"];
+    return g;
+  }
+  await ensureInit();
+  const q = sql();
+  if (patch.checkinCadence !== undefined) await q`update goals set checkin_cadence=${patch.checkinCadence} where id=${id}`;
+  if (patch.status) await q`update goals set status=${patch.status} where id=${id}`;
+  const s = await snapshot();
+  return s.goals.find((x) => x.id === id) ?? null;
+}
+
+export function checkinDue(s: Snapshot, goal: Goal): boolean {
+  if (!goal.checkinCadence) return false;
+  const days = { daily: 1, weekly: 7, monthly: 30 }[goal.checkinCadence];
+  const last = s.checkins.filter((c) => c.goalId === goal.id)
+    .map((c) => new Date(c.createdAt).getTime()).sort((a, b) => b - a)[0];
+  if (!last) return true;
+  return Date.now() - last > days * 24 * 3600 * 1000;
+}
+
 // ---------- views ----------
 export function goalView(s: Snapshot, goal: Goal) {
   const metrics = s.metrics.filter((m) => m.goalId === goal.id);
   const primary = metrics.find((m) => m.role === "primary") ?? null;
   return {
     ...goal,
+    checkinDue: checkinDue(s, goal),
     primaryMetric: primary ? { ...primary, progress: progress(primary) } : null,
     secondaryMetrics: metrics.filter((m) => m.role === "secondary").map((m) => ({ ...m, progress: progress(m) })),
     subgoals: s.goals.filter((x) => x.parentId === goal.id).map((x) => ({ id: x.id, title: x.title, status: x.status })),
