@@ -59,7 +59,7 @@ export default function GoalPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (!goal) return <main className="wrap"><p className="small">Looking for this star… <a href="/">Back to the sky</a></p></main>;
+  if (!goal) return <main className="wrap"><p className="small">Loading goal… <a href="/">Back to goals</a></p></main>;
 
   const metrics = [goal.primaryMetric, ...goal.secondaryMetrics].filter(Boolean) as Metric[];
 
@@ -73,7 +73,7 @@ export default function GoalPage() {
   async function addSecondary(e: React.FormEvent) {
     e.preventDefault();
     await post("/api/metrics", { goalId: goal!.id, role: "secondary", name: sec.name, unit: sec.unit, start: 0, current: 0, target: Number(sec.target) });
-    setSec({ name: "", unit: "", target: "100" }); setNote("A new ✦ secondary metric joins the constellation."); load();
+    setSec({ name: "", unit: "", target: "100" }); setNote("Secondary metric added."); load();
   }
   async function addTask(e: React.FormEvent) {
     e.preventDefault();
@@ -87,18 +87,18 @@ export default function GoalPage() {
   async function addSubgoal(e: React.FormEvent) {
     e.preventDefault();
     await post("/api/goals", { title: subTitle, parentId: goal!.id });
-    setSubTitle(""); setNote("Subgoal added — a smaller star, same sky."); load();
+    setSubTitle(""); setNote("Subgoal added."); load();
   }
   async function addCheckin(e: React.FormEvent) {
     e.preventDefault();
     await post("/api/checkins", { goalId: goal!.id, ...checkin });
-    setCheckin({ lookingFor: "", found: "" }); setNote("Show & tell saved. Thanks for bringing it."); load();
+    setCheckin({ lookingFor: "", found: "" }); setNote("Check-in saved."); load();
   }
   async function addLink(e: React.FormEvent) {
     e.preventDefault();
     if (!link.toId) return;
     await post("/api/relations", { fromType: "goal", fromId: goal!.id, toType: "goal", toId: link.toId, type: link.type });
-    setNote("Connection drawn between the stars."); load();
+    setNote("Goals linked."); load();
   }
   async function attach(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -107,23 +107,23 @@ export default function GoalPage() {
     form.set("file", file); form.set("entityType", "goal"); form.set("entityId", goal!.id);
     const r = await fetch("/api/upload", { method: "POST", body: form });
     const data = await r.json();
-    setNote(r.ok ? "Photo attached. Show-and-tell material!" : `Attach failed: ${data.error ?? r.status}`);
+    setNote(r.ok ? "Photo attached." : `Attach failed: ${data.error ?? r.status}`);
     load();
   }
 
   return (
     <main className="wrap">
-      <p className="eyebrow">✦ {goal.parentId ? "Subgoal" : "Goal"} · <a href="/">back to the sky</a></p>
+      <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/">back to goals</a></p>
       <h1 style={{ fontSize: 44 }}>{goal.title}</h1>
       {goal.why && <p className="sub">{goal.why}</p>}
       {note && <p className="badge gold">{note}</p>}
       <p>
-        {goal.checkinDue && <span className="badge gold">✦ check-in due — what did you find?</span>}{" "}
+        {goal.checkinDue && <span className="badge gold">Check-in due</span>}{" "}
         <label style={{ display: "inline" }}>Check in </label>
         <select value={goal.checkinCadence ?? ""} style={{ width: "auto", display: "inline-block" }}
           onChange={async (e) => {
             await fetch(`/api/goals/${goal.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ checkinCadence: e.target.value || null }) });
-            setNote(e.target.value ? `We'll look together ${e.target.value}.` : "Check-ins off for this goal.");
+            setNote(e.target.value ? `Check-ins set to ${e.target.value}.` : "Check-ins off for this goal.");
             load();
           }}>
           <option value="">whenever</option>
@@ -145,7 +145,7 @@ export default function GoalPage() {
           }}>Edit</button>
           <button className="ghost" onClick={async () => {
             await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
-            setNote(goal.status === "done" ? "Back in the sky." : "Marked done. Look how far it came."); load();
+            setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done."); load();
           }}>{goal.status === "done" ? "Reopen" : "Mark done"}</button>
           <button className="ghost" onClick={async () => {
             if (!confirm(`Delete "${goal.title}" and its metrics? This cannot be undone.`)) return;
@@ -161,17 +161,17 @@ export default function GoalPage() {
         </div>
       </div>
 
-      <h2>The numbers, kindly</h2>
+      <h2>Metrics</h2>
       <div className="grid">
         {metrics.map((m, i) => (
           <article className="card" key={m.id}>
             <div className="metric">
               <div className="row">
-                <span className="name">{i === 0 && goal.primaryMetric ? "★" : "✦"} {m.name}</span>
+                <span className="name">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span>
                 <span className="val">{m.current} / {m.target} {m.unit}</span>
               </div>
               <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
-              <span className="small">{m.progress}% of the way · started at {m.start}</span>
+              <span className="small">{m.progress}% complete · started at {m.start}</span>
             </div>
             <Spark m={m} />
             {m.logs.slice(-3).map((l, j) => (
@@ -185,7 +185,7 @@ export default function GoalPage() {
             </div>
             <p style={{ display: "flex", gap: 8 }}>
               {!(i === 0 && goal.primaryMetric) && (
-                <button className="ghost" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the ★ primary.`); load(); }}>Make ★ primary</button>
+                <button className="ghost" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the primary metric.`); load(); }}>Make primary</button>
               )}
               <button className="ghost" onClick={async () => {
                 if (!confirm(`Delete metric "${m.name}"?`)) return;
@@ -195,7 +195,7 @@ export default function GoalPage() {
           </article>
         ))}
         <form className="card" onSubmit={addSecondary}>
-          <h3>Add a ✦ secondary metric</h3>
+          <h3>Add a secondary metric</h3>
           <label>Name</label>
           <input required value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Sleep" />
           <label>Unit</label>
@@ -203,11 +203,11 @@ export default function GoalPage() {
           <label>Target</label>
           <input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
           <p><button type="submit">Add metric</button></p>
-          <p className="small">Secondaries get their own chart. Only the ★ primary moves the headline progress.</p>
+          <p className="small">Only the primary metric counts toward goal progress.</p>
         </form>
       </div>
 
-      <h2>Small steps</h2>
+      <h2>Tasks</h2>
       <div className="card">
         {goal.tasks.map((t) => (
           <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
@@ -216,9 +216,9 @@ export default function GoalPage() {
             <button className="ghost" type="button" onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
           </label>
         ))}
-        {goal.tasks.length === 0 && <p className="small">No steps yet — one tiny step is plenty.</p>}
+        {goal.tasks.length === 0 && <p className="small">No tasks yet.</p>}
         <form onSubmit={addTask} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="One small step…" />
+          <input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" />
           <button type="submit">Add</button>
         </form>
       </div>
@@ -226,9 +226,9 @@ export default function GoalPage() {
       <h2>Subgoals</h2>
       <div className="card">
         {goal.subgoals.map((s) => <p key={s.id}>↳ <a href={`/goals/${s.id}`}>{s.title}</a></p>)}
-        {goal.subgoals.length === 0 && <p className="small">None yet. Big goals love smaller stars.</p>}
+        {goal.subgoals.length === 0 && <p className="small">No subgoals yet.</p>}
         <form onSubmit={addSubgoal} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="A smaller star…" />
+          <input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" />
           <button type="submit">Add subgoal</button>
         </form>
       </div>
@@ -247,17 +247,17 @@ export default function GoalPage() {
             </div>
           ))}
         </div>
-        {goal.attachments.length === 0 && <p className="small">Nothing attached yet — progress photos welcome here.</p>}
+        {goal.attachments.length === 0 && <p className="small">No attachments yet.</p>}
         <label>Attach a photo or file (25 MB max)</label>
         <input type="file" onChange={attach} />
       </div>
 
-      <h2>Connections</h2>
+      <h2>Linked goals</h2>
       <div className="card">
         {goal.connections.map((c) => (
           <p key={c.id}><span className="badge">{c.type}</span> {c.fromLabel} → {c.toLabel}{c.note ? <span className="small"> · {c.note}</span> : null}</p>
         ))}
-        {goal.connections.length === 0 && <p className="small">No connections yet. Goals rarely travel alone.</p>}
+        {goal.connections.length === 0 && <p className="small">No linked goals yet.</p>}
         <form onSubmit={addLink}>
           <label>Link this goal to another</label>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -271,22 +271,22 @@ export default function GoalPage() {
               <option value="blocks">blocks</option>
               <option value="contributes-to">contributes to</option>
             </select>
-            <button type="submit">Draw the line</button>
+            <button type="submit">Link goals</button>
           </div>
         </form>
       </div>
 
-      <h2>Show &amp; tell</h2>
+      <h2>Check-ins</h2>
       <form className="card" onSubmit={addCheckin}>
-        <label>What were you looking for?</label>
+        <label>What did you work on?</label>
         <input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
-        <label>What did you find?</label>
+        <label>What happened? Progress, problems, notes</label>
         <textarea rows={3} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
-        <p><button type="submit">Share it</button></p>
-        <p className="small">Unfinished findings count. Listening counts too.</p>
+        <p><button type="submit">Save check-in</button></p>
+        <p className="small">Short updates are fine.</p>
       </form>
 
-      <footer><p className="stars">✦ ✦ ✦</p><p>It&apos;s TBD, but it&apos;s TBD together.</p></footer>
+      <footer><p>BreadMaXXing</p></footer>
     </main>
   );
 }
