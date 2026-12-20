@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "BreadMaXXing — lets get this bread",
+  title: "BreadMaXXing — Goal planner",
   description: "A fun, human goal planner. Bring unfinished work.",
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {

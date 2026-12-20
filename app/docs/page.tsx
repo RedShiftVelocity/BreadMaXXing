@@ -6,7 +6,7 @@ export default function Docs() {
     ["POST /api/metrics/{id}/logs", "{value, note?} — log progress"],
     ["POST /api/tasks", "{title, goalId?, tracksMetricId?}"],
     ["PATCH /api/tasks", "{id, done}"],
-    ["POST /api/checkins", "{goalId?, lookingFor?, found?} — show & tell"],
+    ["POST /api/checkins", "{goalId?, lookingFor?, found?} — check-in"],
     ["POST /api/relations", "{fromType, fromId, toType, toId, type}"],
     ["GET /api/connections?type=task&id=…", "Everything an entity connects to"],
     ["POST /api/upload", "Multipart attachment → Vercel Blob"],
@@ -24,7 +24,7 @@ export default function Docs() {
       </div>
       <p className="small">Auth later; default user admin@manishsinha.me for now.
         Scoped agent tokens + approval modes are next.</p>
-      <p><a href="/">← Back to the sky</a></p>
+      <p><a href="/">← Back to goals</a></p>
     </main>
   );
 }
