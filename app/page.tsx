@@ -6,83 +6,98 @@ type Goal = {
   id: string; title: string; why?: string; parentId?: string | null; status: string;
   primaryMetric: Metric | null; secondaryMetrics: Metric[];
   subgoals: { id: string; title: string }[];
+  tasks: { id: string; title: string; done: boolean }[];
   checkinDue?: boolean; checkinCadence?: string | null;
   area?: string | null; tags?: string[]; favorite?: boolean;
-  tasks: { id: string; title: string; done: boolean }[];
 };
-type Checkin = { id: string; lookingFor?: string; found?: string; createdAt: string };
+type Checkin = { id: string; goalId?: string | null; lookingFor?: string; found?: string; createdAt: string };
 type Habit = { id: string; title: string; days: string[] };
+type Task = { id: string; title: string; done: boolean; goalId?: string | null };
 const AREAS = ["Health", "Work", "Money", "Family", "Friends", "Learning", "Home", "Fun", "Spirit"];
+type View = "today" | "goals" | "tasks" | "habits" | "checkins" | "vision" | "settings";
+const NAV: { id: View; label: string; icon: string }[] = [
+  { id: "today", label: "Today", icon: "◐" },
+  { id: "goals", label: "Goals", icon: "◎" },
+  { id: "tasks", label: "Tasks", icon: "☑" },
+  { id: "habits", label: "Habits", icon: "↻" },
+  { id: "checkins", label: "Check-ins", icon: "✎" },
+  { id: "vision", label: "Vision", icon: "◉" },
+  { id: "settings", label: "Settings", icon: "⚙" },
+];
 
 export default function Home() {
+  const [view, setView] = useState<View>("today");
   const [goals, setGoals] = useState<Goal[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
-  const [form, setForm] = useState({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100" });
-  const [note, setNote] = useState("");
-  const [storage, setStorage] = useState("");
-  const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
-  const [vision, setVision] = useState("");
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [vision, setVision] = useState("");
+  const [editingVision, setEditingVision] = useState(false);
+  const [storage, setStorage] = useState("");
+  const [note, setNote] = useState("");
+  const [form, setForm] = useState({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "" });
+  const [checkin, setCheckin] = useState({ lookingFor: "", found: "", goalId: "" });
   const [habitTitle, setHabitTitle] = useState("");
+  const [taskTitle, setTaskTitle] = useState("");
   const [query, setQuery] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
   const today = new Date().toISOString().slice(0, 10);
 
   const load = useCallback(async () => {
-    const [g, c, v, h] = await Promise.all([
+    const [g, c, v, h, t] = await Promise.all([
       fetch("/api/goals").then((r) => r.json()),
       fetch("/api/checkins").then((r) => r.json()),
       fetch("/api/vision").then((r) => r.json()),
       fetch("/api/habits").then((r) => r.json()),
+      fetch("/api/tasks").then((r) => r.json()),
     ]);
-    setVision(v.vision ?? "");
-    setHabits(h.habits ?? []);
-    setGoals(g.goals ?? []);
-    setStorage(g.storage ?? "");
-    setCheckins(c.checkins ?? []);
+    setGoals(g.goals ?? []); setStorage(g.storage ?? "");
+    setCheckins(c.checkins ?? []); setVision(v.vision ?? "");
+    setHabits(h.habits ?? []); setTasks(t.tasks ?? []);
   }, []);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const v = location.hash.replace("#", "") as View;
+    if (NAV.some((n) => n.id === v)) setView(v);
+  }, []);
+  const go = (v: View) => { setView(v); location.hash = v; };
+
+  const post = (url: string, data: unknown) =>
+    fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
 
   async function addGoal(e: React.FormEvent) {
     e.preventDefault();
-    await fetch("/api/goals", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        title: form.title, why: form.why || undefined,
-        primaryMetric: form.metricName
-          ? { name: form.metricName, unit: form.metricUnit, start: 0, current: 0, target: Number(form.metricTarget) }
-          : undefined,
-      }),
+    const r = await post("/api/goals", {
+      title: form.title, why: form.why || undefined,
+      primaryMetric: form.metricName
+        ? { name: form.metricName, unit: form.metricUnit, start: 0, current: 0, target: Number(form.metricTarget) }
+        : undefined,
     });
-    setForm({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100" });
-    setNote("Goal added.");
-    load();
+    const created = await r.json();
+    if (form.area && created.id) {
+      await fetch(`/api/goals/${created.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ area: form.area }) });
+    }
+    setForm({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "" });
+    setNote("Goal added."); load();
   }
-
   async function toggleTask(id: string, done: boolean) {
-    await fetch("/api/tasks", {
-      method: "PATCH", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, done }),
-    });
+    await fetch("/api/tasks", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, done }) });
     load();
   }
-
+  async function addTask(e: React.FormEvent) {
+    e.preventDefault();
+    await post("/api/tasks", { title: taskTitle });
+    setTaskTitle(""); load();
+  }
   async function addCheckin(e: React.FormEvent) {
     e.preventDefault();
-    await fetch("/api/checkins", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(checkin) });
-    setCheckin({ lookingFor: "", found: "" });
-    setNote("Check-in saved.");
-    load();
+    await post("/api/checkins", { lookingFor: checkin.lookingFor, found: checkin.found, goalId: checkin.goalId || null });
+    setCheckin({ lookingFor: "", found: "", goalId: "" });
+    setNote("Check-in saved."); load();
   }
-
   async function saveVision() {
     await fetch("/api/vision", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ vision }) });
-    setNote("Vision saved.");
-  }
-  async function addHabit(e: React.FormEvent) {
-    e.preventDefault();
-    await fetch("/api/habits", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: habitTitle }) });
-    setHabitTitle(""); load();
+    setEditingVision(false); setNote("Vision saved.");
   }
   async function toggleHabit(id: string) {
     await fetch("/api/habits", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, day: today }) });
@@ -92,140 +107,276 @@ export default function Home() {
     const f = e.target.files?.[0];
     if (!f) return;
     const data = JSON.parse(await f.text());
-    const r = await fetch("/api/import", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
+    const r = await post("/api/import", data);
     const out = await r.json();
     setNote(r.ok ? `Imported ${out.added} new records.` : `Import failed: ${out.error}`);
     load();
   }
 
-  const top = goals.filter((g) => !g.parentId && g.status !== "done")
-    .filter((g) => !areaFilter || g.area === areaFilter)
-    .filter((g) => !query || (g.title + " " + (g.why ?? "") + " " + (g.tags ?? []).join(" ")).toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false));
+  const top = goals.filter((g) => !g.parentId && g.status !== "done");
+  const dueGoals = top.filter((g) => g.checkinDue);
+  const openTasks = tasks.filter((t) => !t.done);
+  const goalTitle = (id?: string | null) => goals.find((g) => g.id === id)?.title;
+
+  const goalCard = (g: Goal) => (
+    <article className="card" key={g.id}>
+      <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
+      {g.why && <p className="why">{g.why}</p>}
+      {g.checkinDue && <span className="badge gold">Check-in due</span>}
+      {g.favorite && <span className="badge gold">♥ favorite</span>}
+      {g.area && <span className="badge">{g.area}</span>}
+      {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
+      {g.primaryMetric && (
+        <div className="metric">
+          <div className="row">
+            <span className="name">{g.primaryMetric.name} (primary)</span>
+            <span className="val">{g.primaryMetric.current} / {g.primaryMetric.target} {g.primaryMetric.unit}</span>
+          </div>
+          <div className="bar"><i style={{ width: `${g.primaryMetric.progress}%` }} /></div>
+          <span className="small">{g.primaryMetric.progress}% complete</span>
+        </div>
+      )}
+      {g.secondaryMetrics.map((m) => (
+        <div className="metric" key={m.id}>
+          <div className="row">
+            <span className="name">{m.name} (secondary)</span>
+            <span className="val">{m.current} / {m.target} {m.unit}</span>
+          </div>
+          <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
+        </div>
+      ))}
+      {g.subgoals.map((s) => <a className="badge" key={s.id} href={`/goals/${s.id}`}>↳ {s.title}</a>)}
+      <p className="small"><a href={`/goals/${g.id}`}>Open goal →</a></p>
+    </article>
+  );
+
+  const checkinForm = (
+    <form className="card" onSubmit={addCheckin} style={{ marginBottom: 18 }}>
+      <label>Goal (optional)</label>
+      <select value={checkin.goalId} onChange={(e) => setCheckin({ ...checkin, goalId: e.target.value })}>
+        <option value="">General check-in</option>
+        {top.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+      </select>
+      <label>What did you work on?</label>
+      <input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
+      <label>What happened? Progress, problems, notes</label>
+      <textarea rows={2} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
+      <p><button type="submit">Save check-in</button></p>
+    </form>
+  );
 
   return (
-    <main className="wrap">
-      <p className="eyebrow">BreadMaXXing · Goal planner</p>
-      <h1>Your goals</h1>
-      <p className="sub">Set goals, track one primary metric plus secondary metrics, add subgoals and tasks, attach photos, and check in regularly.</p>
-      <p className="small">Signed in as admin@manishsinha.me (auth comes later){storage ? ` · storage: ${storage}` : ""} · <a href="/docs">API docs</a> · <a href="/api/export">export my data</a></p>
-      {note && <p className="badge gold">{note}</p>}
+    <div className="shell">
+      <aside className="sidebar">
+        <p className="brand">BreadMaXXing</p>
+        <p className="small" style={{ marginTop: 0 }}>Goal planner</p>
+        <nav>
+          {NAV.map((n) => (
+            <button key={n.id} className={`navitem ${view === n.id ? "active" : ""}`} onClick={() => go(n.id)}>
+              <span className="navicon">{n.icon}</span> {n.label}
+              {n.id === "today" && dueGoals.length > 0 && <span className="badge gold" style={{ marginLeft: "auto" }}>{dueGoals.length} due</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidefoot">
+          <p className="small">admin@manishsinha.me</p>
+          <p className="small">Storage: {storage || "…"}</p>
+        </div>
+      </aside>
 
-      <h2>Vision</h2>
-      <div className="card">
-        <textarea rows={2} value={vision} onChange={(e) => setVision(e.target.value)} />
-        <p><button className="ghost" onClick={saveVision}>Save vision</button></p>
-      </div>
+      <main className="content">
+        {note && <p className="badge gold">{note}</p>}
 
-      <h2>Goals</h2>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-        <input style={{ flex: 2 }} placeholder="Search goals, tags…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <select style={{ flex: 1 }} value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}>
-          <option value="">All life areas</option>
-          {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
-        </select>
-      </div>
-      <div className="grid">
-        {top.map((g) => (
-          <article className="card" key={g.id}>
-            <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
-            {g.why && <p className="why">{g.why}</p>}
-            {g.checkinDue && <span className="badge gold">Check-in due</span>}
-            {g.favorite && <span className="badge gold">♥ favorite</span>}
-            {g.area && <span className="badge">{g.area}</span>}
-            {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
-            {g.primaryMetric && (
-              <div className="metric">
-                <div className="row">
-                  <span className="name">{g.primaryMetric.name} (primary)</span>
-                  <span className="val">{g.primaryMetric.current} / {g.primaryMetric.target} {g.primaryMetric.unit}</span>
-                </div>
-                <div className="bar"><i style={{ width: `${g.primaryMetric.progress}%` }} /></div>
-                <span className="small">{g.primaryMetric.progress}% complete</span>
-              </div>
-            )}
-            {g.secondaryMetrics.map((m) => (
-              <div className="metric" key={m.id}>
-                <div className="row">
-                  <span className="name">{m.name} (secondary)</span>
-                  <span className="val">{m.current} / {m.target} {m.unit}</span>
-                </div>
-                <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
-              </div>
-            ))}
-            {g.subgoals.map((s) => <a className="badge" key={s.id} href={`/goals/${s.id}`}>↳ {s.title}</a>)}
-            <p className="small"><a href={`/goals/${g.id}`}>Open goal →</a> log metrics, attach photos, link other goals</p>
-            {g.tasks.map((t) => (
-              <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
-                <input type="checkbox" checked={t.done} style={{ width: "auto" }}
-                  onChange={(e) => toggleTask(t.id, e.target.checked)} />
-                <span>{t.title}</span>
-              </label>
-            ))}
-          </article>
-        ))}
-      </div>
+        {view === "today" && (
+          <>
+            <h1>Today</h1>
+            <p className="sub">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
 
-      <h2>Daily habits</h2>
-      <div className="card">
-        {habits.map((h) => (
-          <label className="task" key={h.id}>
-            <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
-            <span>{h.title} <span className="small">· {h.days.length} days total</span></span>
-          </label>
-        ))}
-        {habits.length === 0 && <p className="small">No habits yet. Small and daily beats big and rare.</p>}
-        <form onSubmit={addHabit} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <input required value={habitTitle} onChange={(e) => setHabitTitle(e.target.value)} placeholder="A small daily thing…" />
-          <button type="submit">Add habit</button>
-        </form>
-      </div>
+            <h2>Check-ins due</h2>
+            {dueGoals.length === 0
+              ? <p className="small">No check-ins due. Set a cadence on a goal page to schedule them.</p>
+              : <div className="grid">{dueGoals.map(goalCard)}</div>}
 
-      <h2>Add a goal</h2>
-      <form className="card" onSubmit={addGoal}>
-        <label>Goal name</label>
-        <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })}
-          placeholder="e.g. Run a 10K" />
-        <label>Why does it matter? (optional)</label>
-        <input value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} />
-        <label>Primary metric (optional)</label>
-        <input value={form.metricName} onChange={(e) => setForm({ ...form, metricName: e.target.value })}
-          placeholder="e.g. Happy users" />
-        <label>Unit</label>
-        <input value={form.metricUnit} onChange={(e) => setForm({ ...form, metricUnit: e.target.value })}
-          placeholder="people, kg, chapters…" />
-        <label>Target</label>
-        <input type="number" value={form.metricTarget}
-          onChange={(e) => setForm({ ...form, metricTarget: e.target.value })} />
-        <p><button type="submit">Add goal</button></p>
-        <p className="small">You can add a metric later.</p>
-      </form>
+            <h2>Tasks</h2>
+            <div className="card">
+              {openTasks.map((t) => (
+                <label className="task" key={t.id}>
+                  <input type="checkbox" style={{ width: "auto" }} checked={t.done} onChange={(e) => toggleTask(t.id, e.target.checked)} />
+                  <span>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null}</span>
+                </label>
+              ))}
+              {openTasks.length === 0 && <p className="small">No open tasks.</p>}
+            </div>
 
-      <h2>Check-ins</h2>
-      <form className="card" onSubmit={addCheckin} style={{ marginBottom: 18 }}>
-        <label>What did you work on?</label>
-        <input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
-        <label>What happened? Progress, problems, notes</label>
-        <textarea rows={2} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
-        <p><button type="submit">Save check-in</button></p>
-      </form>
-      <div className="grid">
-        {checkins.map((c) => (
-          <article className="card" key={c.id}>
-            <p className="eyebrow">Check-in</p>
-            {c.lookingFor && <p><b>Worked on:</b> {c.lookingFor}</p>}
-            {c.found && <p><b>Update:</b> {c.found}</p>}
-            <p className="small">{new Date(c.createdAt).toLocaleString()}</p>
-          </article>
-        ))}
-      </div>
+            <h2>Habits</h2>
+            <div className="card">
+              {habits.map((h) => (
+                <label className="task" key={h.id}>
+                  <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
+                  <span>{h.title} <span className="small">· {h.days.length} days total</span></span>
+                </label>
+              ))}
+              {habits.length === 0 && <p className="small">No habits yet. Add one in Habits.</p>}
+            </div>
 
-      <footer>
-        
-        <p>BreadMaXXing · <a href="/api/openapi.json">OpenAPI</a> · <a href="/llms.txt">llms.txt</a></p>
-        <label>Import an export file</label>
-        <input type="file" accept="application/json" onChange={importFile} style={{ maxWidth: 360 }} />
-      </footer>
-    </main>
+            <h2>Goals</h2>
+            <div className="grid">{top.map(goalCard)}</div>
+          </>
+        )}
+
+        {view === "goals" && (
+          <>
+            <h1>Goals</h1>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "14px 0" }}>
+              <input style={{ flex: 2 }} placeholder="Search goals, tags…" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <select style={{ flex: 1 }} value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)}>
+                <option value="">All life areas</option>
+                {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+            </div>
+            <div className="grid">
+              {top
+                .filter((g) => !areaFilter || g.area === areaFilter)
+                .filter((g) => !query || (g.title + " " + (g.why ?? "") + " " + (g.tags ?? []).join(" ")).toLowerCase().includes(query.toLowerCase()))
+                .sort((a, b) => Number(b.favorite ?? false) - Number(a.favorite ?? false))
+                .map(goalCard)}
+            </div>
+
+            <h2>Add a goal</h2>
+            <form className="card" onSubmit={addGoal}>
+              <label>Goal name</label>
+              <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Run a 10K" />
+              <label>Why does it matter? (optional)</label>
+              <input value={form.why} onChange={(e) => setForm({ ...form, why: e.target.value })} />
+              <label>Life area</label>
+              <select value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })}>
+                <option value="">None</option>
+                {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+              </select>
+              <label>Primary metric (optional)</label>
+              <input value={form.metricName} onChange={(e) => setForm({ ...form, metricName: e.target.value })} placeholder="e.g. Happy users" />
+              <label>Unit</label>
+              <input value={form.metricUnit} onChange={(e) => setForm({ ...form, metricUnit: e.target.value })} placeholder="people, kg, chapters…" />
+              <label>Target</label>
+              <input type="number" value={form.metricTarget} onChange={(e) => setForm({ ...form, metricTarget: e.target.value })} />
+              <p><button type="submit">Add goal</button></p>
+              <p className="small">You can add secondary metrics, subgoals, tasks and photos on the goal page.</p>
+            </form>
+          </>
+        )}
+
+        {view === "tasks" && (
+          <>
+            <h1>Tasks</h1>
+            <div className="card">
+              {tasks.map((t) => (
+                <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
+                  <input type="checkbox" style={{ width: "auto" }} checked={t.done} onChange={(e) => toggleTask(t.id, e.target.checked)} />
+                  <span style={{ flex: 1 }}>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null}</span>
+                  <button className="ghost" type="button" onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
+                </label>
+              ))}
+              {tasks.length === 0 && <p className="small">No tasks yet.</p>}
+              <form onSubmit={addTask} style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" />
+                <button type="submit">Add task</button>
+              </form>
+            </div>
+          </>
+        )}
+
+        {view === "habits" && (
+          <>
+            <h1>Habits</h1>
+            <div className="card">
+              {habits.map((h) => (
+                <label className="task" key={h.id}>
+                  <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
+                  <span>{h.title} <span className="small">· done {h.days.length} days · {h.days.includes(today) ? "done today" : "not yet today"}</span></span>
+                </label>
+              ))}
+              {habits.length === 0 && <p className="small">No habits yet.</p>}
+              <form onSubmit={async (e) => { e.preventDefault(); await post("/api/habits", { title: habitTitle }); setHabitTitle(""); load(); }}
+                style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                <input required value={habitTitle} onChange={(e) => setHabitTitle(e.target.value)} placeholder="e.g. Evening walk" />
+                <button type="submit">Add habit</button>
+              </form>
+            </div>
+          </>
+        )}
+
+        {view === "checkins" && (
+          <>
+            <h1>Check-ins</h1>
+            {checkinForm}
+            <div className="grid">
+              {checkins.map((c) => (
+                <article className="card" key={c.id}>
+                  <p className="eyebrow">{c.goalId && goalTitle(c.goalId) ? goalTitle(c.goalId) : "Check-in"}</p>
+                  {c.lookingFor && <p><b>Worked on:</b> {c.lookingFor}</p>}
+                  {c.found && <p><b>Update:</b> {c.found}</p>}
+                  <p className="small">{new Date(c.createdAt).toLocaleString()}</p>
+                </article>
+              ))}
+            </div>
+          </>
+        )}
+
+        {view === "vision" && (
+          <>
+            <h1>Vision</h1>
+            <div className="card">
+              {!editingVision ? (
+                <>
+                  <p style={{ fontFamily: "Georgia, serif", fontSize: 22, lineHeight: 1.5, margin: "4px 0" }}>{vision || "No vision written yet."}</p>
+                  <p>
+                    <button className="ghost" onClick={() => setEditingVision(true)} aria-label="Edit vision" title="Edit vision">✎ Edit</button>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label>Your vision — where you want life to go</label>
+                  <textarea rows={4} value={vision} onChange={(e) => setVision(e.target.value)} autoFocus />
+                  <p style={{ display: "flex", gap: 8 }}>
+                    <button onClick={saveVision}>Save vision</button>
+                    <button className="ghost" onClick={() => { setEditingVision(false); load(); }}>Cancel</button>
+                  </p>
+                </>
+              )}
+            </div>
+            <h2>Life areas</h2>
+            <div className="grid">
+              {AREAS.map((a) => {
+                const inArea = top.filter((g) => g.area === a);
+                return (
+                  <article className="card" key={a}>
+                    <h3>{a}</h3>
+                    {inArea.length === 0
+                      ? <p className="small">No goals in this area.</p>
+                      : inArea.map((g) => <p key={g.id} style={{ margin: "4px 0" }}><a href={`/goals/${g.id}`}>{g.title}</a></p>)}
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {view === "settings" && (
+          <>
+            <h1>Settings</h1>
+            <div className="card">
+              <p><b>Account:</b> admin@manishsinha.me <span className="small">(sign-in comes later)</span></p>
+              <p><b>Storage:</b> {storage}</p>
+              <p><a className="btn" href="/api/export">Export my data (JSON)</a></p>
+              <label>Import an export file</label>
+              <input type="file" accept="application/json" onChange={importFile} style={{ maxWidth: 360 }} />
+              <p className="small" style={{ marginTop: 16 }}>
+                API: <a href="/docs">docs</a> · <a href="/api/openapi.json">OpenAPI</a> · <a href="/llms.txt">llms.txt</a>
+              </p>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
   );
 }

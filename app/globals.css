@@ -37,3 +37,21 @@ a{color:var(--gold)}
 .stars{color:var(--gold);letter-spacing:.4em}
 footer{margin-top:60px;color:var(--dim);font-size:14px}
 code{background:rgba(255,209,102,.14);padding:1px 7px;border-radius:7px}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:230px;flex:none;border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;background:rgba(11,15,46,.55)}
+.brand{font-family:Georgia,serif;font-size:24px;margin:0}
+.sidebar nav{display:flex;flex-direction:column;gap:2px;margin-top:18px}
+.navitem{display:flex;align-items:center;gap:10px;background:transparent;color:var(--lav);text-align:left;padding:9px 12px;border-radius:12px;font-weight:600}
+.navitem:hover{background:rgba(255,243,214,.07);color:var(--cream)}
+.navitem.active{background:rgba(255,209,102,.16);color:var(--gold)}
+.navicon{width:18px;text-align:center}
+.sidefoot{margin-top:auto;border-top:1px solid var(--line);padding-top:12px}
+.content{flex:1;max-width:980px;padding:32px 28px 80px}
+.content h1{font-size:40px}
+@media (max-width:720px){
+  .shell{flex-direction:column}
+  .sidebar{width:auto;border-right:0;border-bottom:1px solid var(--line)}
+  .sidebar nav{flex-direction:row;flex-wrap:wrap}
+  .sidefoot{display:none}
+  .content{padding:20px 16px 60px}
+}
