@@ -1,25 +1,27 @@
 // BreadMaXXing data layer.
-// MVP: in-memory store seeded with sample data so the app builds and runs
-// anywhere. When DATABASE_URL (Neon) is provisioned, swap the functions
-// below for SQL against db/schema.sql — the API routes do not change.
+// Neon Postgres when DATABASE_URL exists (production/preview), in-memory
+// seeded store otherwise (local dev without credentials). Same interface
+// either way; API routes just await these functions.
 // Auth later: every record belongs to the hardcoded default user for now.
+import { neon } from "@neondatabase/serverless";
 
 export const DEFAULT_USER = "admin@manishsinha.me";
+export const usingNeon = () => Boolean(process.env.DATABASE_URL);
 
 export type EntityType = "goal" | "subgoal" | "metric" | "task" | "checkin" | "attachment";
 export type RelationType =
   | "part-of" | "depends-on" | "blocks" | "related-to"
   | "tracks" | "contributes-to" | "attached-to";
 
+export interface MetricLog { at: string; value: number; note?: string }
 export interface Metric {
   id: string; goalId: string; role: "primary" | "secondary";
   name: string; unit: string; start: number; current: number; target: number;
-  logs: { at: string; value: number; note?: string }[];
+  logs: MetricLog[];
 }
 export interface Goal {
   id: string; owner: string; title: string; why?: string;
-  parentId?: string | null; status: "active" | "tbd" | "done";
-  createdAt: string;
+  parentId?: string | null; status: "active" | "tbd" | "done"; createdAt: string;
 }
 export interface Task {
   id: string; owner: string; title: string; goalId?: string | null;
@@ -37,16 +39,22 @@ export interface Attachment {
   id: string; owner: string; entityType: EntityType; entityId: string;
   url: string; name: string; createdAt: string;
 }
-
-interface DB {
+export interface Snapshot {
   goals: Goal[]; metrics: Metric[]; tasks: Task[];
   checkins: Checkin[]; relations: Relation[]; attachments: Attachment[];
 }
 
 const now = () => new Date().toISOString();
-const uid = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
+export const newId = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
+export const stamp = now;
 
-function seed(): DB {
+export const progress = (m: Metric) => {
+  const span = m.target - m.start;
+  if (span === 0) return m.current >= m.target ? 100 : 0;
+  return Math.max(0, Math.min(100, Math.round(((m.current - m.start) / span) * 100)));
+};
+
+function seed(): Snapshot {
   const g1: Goal = { id: "goal_bread", owner: DEFAULT_USER, title: "Get this bread", why: "Build BreadMaXXing into something people love.", status: "active", createdAt: now() };
   const g2: Goal = { id: "goal_health", owner: DEFAULT_USER, title: "Feel strong and light", why: "Energy for everything else.", status: "active", createdAt: now() };
   const sg1: Goal = { id: "goal_mvp", owner: DEFAULT_USER, title: "Ship the MVP", parentId: g1.id, status: "active", createdAt: now() };
@@ -59,7 +67,7 @@ function seed(): DB {
       { id: "metric_sleep", goalId: g2.id, role: "secondary", name: "Sleep", unit: "hrs", start: 6.5, current: 7, target: 8, logs: [] },
     ],
     tasks: [
-      { id: "task_scaffold", owner: DEFAULT_USER, title: "Scaffold the app and deploy", goalId: sg1.id, done: false, createdAt: now() },
+      { id: "task_scaffold", owner: DEFAULT_USER, title: "Scaffold the app and deploy", goalId: sg1.id, done: true, createdAt: now() },
       { id: "task_walk", owner: DEFAULT_USER, title: "Evening walk, look at the sky", goalId: g2.id, done: false, createdAt: now() },
     ],
     checkins: [
@@ -74,44 +82,155 @@ function seed(): DB {
   };
 }
 
-// Survive hot reloads / warm serverless instances.
-const g = globalThis as unknown as { __breadDB?: DB };
-export const db: DB = g.__breadDB ?? (g.__breadDB = seed());
+// ---------- in-memory backend (local dev) ----------
+const g = globalThis as unknown as { __breadDB?: Snapshot; __breadInit?: Promise<void> };
+const mem: Snapshot = g.__breadDB ?? (g.__breadDB = seed());
 
-export const progress = (m: Metric) => {
-  const span = m.target - m.start;
-  if (span === 0) return m.current >= m.target ? 100 : 0;
-  return Math.max(0, Math.min(100, Math.round(((m.current - m.start) / span) * 100)));
-};
+// ---------- Neon backend ----------
+const sql = () => neon(process.env.DATABASE_URL!);
+const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 
-export function goalView(goal: Goal) {
-  const metrics = db.metrics.filter((m) => m.goalId === goal.id);
+async function ensureInit() {
+  if (!usingNeon()) return;
+  g.__breadInit ??= (async () => {
+    const q = sql();
+    await q`create table if not exists users (id text primary key, email text unique not null, created_at timestamptz default now())`;
+    await q`insert into users (id, email) values ('user_admin', ${DEFAULT_USER}) on conflict (email) do nothing`;
+    await q`create table if not exists goals (id text primary key, owner text not null, title text not null, why text, parent_id text, status text not null default 'active', created_at timestamptz default now())`;
+    await q`create table if not exists metrics (id text primary key, goal_id text not null, role text not null, name text not null, unit text default '', start_value double precision default 0, current_value double precision default 0, target_value double precision default 100)`;
+    await q`create unique index if not exists one_primary_per_goal on metrics (goal_id) where role = 'primary'`;
+    await q`create table if not exists metric_logs (id bigserial primary key, metric_id text not null, value double precision not null, note text, at timestamptz default now())`;
+    await q`create table if not exists tasks (id text primary key, owner text not null, title text not null, goal_id text, done boolean default false, created_at timestamptz default now())`;
+    await q`create table if not exists checkins (id text primary key, owner text not null, goal_id text, looking_for text, found text, created_at timestamptz default now())`;
+    await q`create table if not exists relations (id text primary key, from_type text not null, from_id text not null, to_type text not null, to_id text not null, type text not null, note text)`;
+    await q`create table if not exists attachments (id text primary key, owner text not null, entity_type text not null, entity_id text not null, url text not null, name text, created_at timestamptz default now())`;
+    const rows = await q`select count(*)::int as n from goals`;
+    if (rows[0].n === 0) {
+      const s = seed();
+      for (const x of s.goals) await q`insert into goals (id,owner,title,why,parent_id,status,created_at) values (${x.id},${x.owner},${x.title},${x.why ?? null},${x.parentId ?? null},${x.status},${x.createdAt}) on conflict do nothing`;
+      for (const m of s.metrics) {
+        await q`insert into metrics (id,goal_id,role,name,unit,start_value,current_value,target_value) values (${m.id},${m.goalId},${m.role},${m.name},${m.unit},${m.start},${m.current},${m.target}) on conflict do nothing`;
+        for (const l of m.logs) await q`insert into metric_logs (metric_id,value,note,at) values (${m.id},${l.value},${l.note ?? null},${l.at})`;
+      }
+      for (const t of s.tasks) await q`insert into tasks (id,owner,title,goal_id,done,created_at) values (${t.id},${t.owner},${t.title},${t.goalId ?? null},${t.done},${t.createdAt}) on conflict do nothing`;
+      for (const c of s.checkins) await q`insert into checkins (id,owner,goal_id,looking_for,found,created_at) values (${c.id},${c.owner},${c.goalId ?? null},${c.lookingFor ?? null},${c.found ?? null},${c.createdAt}) on conflict do nothing`;
+      for (const r of s.relations) await q`insert into relations (id,from_type,from_id,to_type,to_id,type,note) values (${r.id},${r.fromType},${r.fromId},${r.toType},${r.toId},${r.type},${r.note ?? null}) on conflict do nothing`;
+    }
+  })();
+  await g.__breadInit;
+}
+
+export async function snapshot(): Promise<Snapshot> {
+  if (!usingNeon()) return mem;
+  await ensureInit();
+  const q = sql();
+  const [goals, metrics, logs, tasks, checkins, relations, attachments] = await Promise.all([
+    q`select * from goals order by created_at`,
+    q`select * from metrics`,
+    q`select * from metric_logs order by at`,
+    q`select * from tasks order by created_at`,
+    q`select * from checkins order by created_at desc`,
+    q`select * from relations`,
+    q`select * from attachments order by created_at desc`,
+  ]);
+  return {
+    goals: goals.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, why: r.why ?? undefined, parentId: r.parent_id, status: r.status, createdAt: iso(r.created_at) })),
+    metrics: metrics.map((r: any) => ({
+      id: r.id, goalId: r.goal_id, role: r.role, name: r.name, unit: r.unit ?? "",
+      start: Number(r.start_value), current: Number(r.current_value), target: Number(r.target_value),
+      logs: logs.filter((l: any) => l.metric_id === r.id).map((l: any) => ({ at: iso(l.at), value: Number(l.value), note: l.note ?? undefined })),
+    })),
+    tasks: tasks.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, goalId: r.goal_id, done: r.done, createdAt: iso(r.created_at) })),
+    checkins: checkins.map((r: any) => ({ id: r.id, owner: r.owner, goalId: r.goal_id, lookingFor: r.looking_for ?? undefined, found: r.found ?? undefined, createdAt: iso(r.created_at) })),
+    relations: relations.map((r: any) => ({ id: r.id, fromType: r.from_type, fromId: r.from_id, toType: r.to_type, toId: r.to_id, type: r.type, note: r.note ?? undefined })),
+    attachments: attachments.map((r: any) => ({ id: r.id, owner: r.owner, entityType: r.entity_type, entityId: r.entity_id, url: r.url, name: r.name ?? "", createdAt: iso(r.created_at) })),
+  };
+}
+
+// ---------- writes (dual backend) ----------
+export async function insertGoal(goal: Goal) {
+  if (!usingNeon()) { mem.goals.push(goal); return; }
+  await ensureInit();
+  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt})`;
+}
+export async function insertMetric(m: Metric) {
+  if (!usingNeon()) { mem.metrics.push(m); return; }
+  await ensureInit();
+  await sql()`insert into metrics (id,goal_id,role,name,unit,start_value,current_value,target_value) values (${m.id},${m.goalId},${m.role},${m.name},${m.unit},${m.start},${m.current},${m.target})`;
+}
+export async function logMetric(metricId: string, value: number, note?: string) {
+  if (!usingNeon()) {
+    const m = mem.metrics.find((x) => x.id === metricId);
+    if (!m) return null;
+    m.current = value; m.logs.push({ at: now(), value, note });
+    return m;
+  }
+  await ensureInit();
+  const q = sql();
+  const rows = await q`update metrics set current_value=${value} where id=${metricId} returning *`;
+  if (!rows[0]) return null;
+  await q`insert into metric_logs (metric_id,value,note) values (${metricId},${value},${note ?? null})`;
+  const s = await snapshot();
+  return s.metrics.find((x) => x.id === metricId) ?? null;
+}
+export async function insertTask(t: Task) {
+  if (!usingNeon()) { mem.tasks.push(t); return; }
+  await ensureInit();
+  await sql()`insert into tasks (id,owner,title,goal_id,done,created_at) values (${t.id},${t.owner},${t.title},${t.goalId ?? null},${t.done},${t.createdAt})`;
+}
+export async function patchTask(id: string, patch: { done?: boolean; title?: string }) {
+  if (!usingNeon()) {
+    const t = mem.tasks.find((x) => x.id === id);
+    if (!t) return null;
+    if (typeof patch.done === "boolean") t.done = patch.done;
+    if (patch.title) t.title = patch.title;
+    return t;
+  }
+  await ensureInit();
+  const q = sql();
+  if (typeof patch.done === "boolean") await q`update tasks set done=${patch.done} where id=${id}`;
+  if (patch.title) await q`update tasks set title=${patch.title} where id=${id}`;
+  const s = await snapshot();
+  return s.tasks.find((x) => x.id === id) ?? null;
+}
+export async function insertCheckin(c: Checkin) {
+  if (!usingNeon()) { mem.checkins.unshift(c); return; }
+  await ensureInit();
+  await sql()`insert into checkins (id,owner,goal_id,looking_for,found,created_at) values (${c.id},${c.owner},${c.goalId ?? null},${c.lookingFor ?? null},${c.found ?? null},${c.createdAt})`;
+}
+export async function insertRelation(r: Relation) {
+  if (!usingNeon()) { mem.relations.push(r); return; }
+  await ensureInit();
+  await sql()`insert into relations (id,from_type,from_id,to_type,to_id,type,note) values (${r.id},${r.fromType},${r.fromId},${r.toType},${r.toId},${r.type},${r.note ?? null})`;
+}
+export async function insertAttachment(a: Attachment) {
+  if (!usingNeon()) { mem.attachments.unshift(a); return; }
+  await ensureInit();
+  await sql()`insert into attachments (id,owner,entity_type,entity_id,url,name,created_at) values (${a.id},${a.owner},${a.entityType},${a.entityId},${a.url},${a.name},${a.createdAt})`;
+}
+
+// ---------- views ----------
+export function goalView(s: Snapshot, goal: Goal) {
+  const metrics = s.metrics.filter((m) => m.goalId === goal.id);
   const primary = metrics.find((m) => m.role === "primary") ?? null;
   return {
     ...goal,
     primaryMetric: primary ? { ...primary, progress: progress(primary) } : null,
     secondaryMetrics: metrics.filter((m) => m.role === "secondary").map((m) => ({ ...m, progress: progress(m) })),
-    subgoals: db.goals.filter((x) => x.parentId === goal.id).map((x) => ({ id: x.id, title: x.title, status: x.status })),
-    tasks: db.tasks.filter((t) => t.goalId === goal.id),
+    subgoals: s.goals.filter((x) => x.parentId === goal.id).map((x) => ({ id: x.id, title: x.title, status: x.status })),
+    tasks: s.tasks.filter((t) => t.goalId === goal.id),
+    attachments: s.attachments.filter((a) => a.entityId === goal.id),
   };
 }
 
-export function connections(type: EntityType, id: string) {
-  const rels = db.relations.filter(
-    (r) => (r.fromType === type && r.fromId === id) || (r.toType === type && r.toId === id)
-  );
+export function connectionsOf(s: Snapshot, type: EntityType, id: string) {
   const label = (t: EntityType, i: string) => {
-    if (t === "goal" || t === "subgoal") return db.goals.find((x) => x.id === i)?.title ?? i;
-    if (t === "metric") return db.metrics.find((x) => x.id === i)?.name ?? i;
-    if (t === "task") return db.tasks.find((x) => x.id === i)?.title ?? i;
+    if (t === "goal" || t === "subgoal") return s.goals.find((x) => x.id === i)?.title ?? i;
+    if (t === "metric") return s.metrics.find((x) => x.id === i)?.name ?? i;
+    if (t === "task") return s.tasks.find((x) => x.id === i)?.title ?? i;
     return i;
   };
-  return rels.map((r) => ({
-    ...r,
-    fromLabel: label(r.fromType, r.fromId),
-    toLabel: label(r.toType, r.toId),
-  }));
+  return s.relations
+    .filter((r) => (r.fromType === type && r.fromId === id) || (r.toType === type && r.toId === id))
+    .map((r) => ({ ...r, fromLabel: label(r.fromType, r.fromId), toLabel: label(r.toType, r.toId) }));
 }
-
-export const newId = uid;
-export const stamp = now;
