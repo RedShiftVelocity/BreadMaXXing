@@ -12,6 +12,22 @@ type Goal = {
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
 };
 
+function Spark({ m }: { m: Metric }) {
+  const pts = [{ value: m.start }, ...m.logs];
+  if (pts.length < 2) return null;
+  const vals = pts.map((x) => x.value);
+  const lo = Math.min(...vals, m.target), hi = Math.max(...vals, m.target);
+  const span = hi - lo || 1;
+  const xy = pts.map((x, i) => `${(i / (pts.length - 1)) * 100},${36 - ((x.value - lo) / span) * 32}`).join(" ");
+  const ty = 36 - ((m.target - lo) / span) * 32;
+  return (
+    <svg viewBox="0 0 100 40" style={{ width: "100%", height: 56 }} aria-label={`${m.name} trend`}>
+      <line x1="0" x2="100" y1={ty} y2={ty} stroke="#ffd166" strokeDasharray="3 3" strokeWidth="0.7" />
+      <polyline points={xy} fill="none" stroke="#f26b2a" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
 const post = (url: string, data: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data) });
 
@@ -108,6 +124,7 @@ export default function GoalPage() {
               <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
               <span className="small">{m.progress}% of the way · started at {m.start}</span>
             </div>
+            <Spark m={m} />
             {m.logs.slice(-3).map((l, j) => (
               <p className="small" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
             ))}
