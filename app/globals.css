@@ -127,3 +127,21 @@ input[type=file]{height:auto;padding:5px 10px}
 .navitem{height:32px;min-height:32px;padding:0 10px}
 .badge{font-size:12px;padding:0 8px;line-height:20px}
 .card{padding:16px}
+/* audit fixes */
+.content{max-width:1280px;margin:0 auto;width:100%}
+.wrap{max-width:900px}
+.grid{align-items:stretch}
+.grid>.card{display:flex;flex-direction:column}
+.grid>.card>p:last-child{margin-top:auto;padding-top:12px}
+form.card{max-width:none}
+.task{border-bottom:1px solid var(--line);padding:10px 0;min-height:44px}
+.task:last-child{border-bottom:0}
+.task.done span{text-decoration:none}
+.task.done>span:first-of-type{text-decoration:line-through;color:var(--faint)}
+.task input[type=checkbox]{width:18px;height:18px}
+.imp-trigger::after{content:"▾";color:#888;font-size:11px}
+.sidebar .brand{display:none}
+input[type=file]{border:0;padding:0;height:auto;min-height:0}
+.card:empty{display:none}
+h2{margin:24px 0 10px}
+.metric .bar{height:6px}

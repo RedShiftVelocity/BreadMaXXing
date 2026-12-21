@@ -117,8 +117,6 @@ export default function GoalPage() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <p className="brand">BreadMaXXing</p>
-        <p className="small" style={{ marginTop: 0 }}>Goal planner</p>
         <nav>
           {[["today", "◐", "Today"], ["goals", "◎", "Goals"], ["tasks", "☑", "Tasks"], ["habits", "↻", "Habits"], ["checkins", "✎", "Check-ins"], ["vision", "◉", "Vision"], ["settings", "⚙", "Settings"]].map(([v, icon, label]) => (
             <a key={v} href={`/#${v}`} className={`navitem ${v === "goals" ? "active" : ""}`} style={{ textDecoration: "none" }}>
@@ -207,7 +205,7 @@ export default function GoalPage() {
                 <span className="val">{m.current} / {m.target} {m.unit}</span>
               </div>
               <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
-              <span className="small">{m.progress}% complete · started at {m.start}</span> <ImportanceBadge value={m.importance} />
+              <span className="small">{m.progress}% complete · started at {m.start}</span>
             </div>
             <Spark m={m} />
             <p className="small" style={{ margin: "2px 0" }}>Trend — dashed line is the target ({m.target} {m.unit})</p>
@@ -250,7 +248,7 @@ export default function GoalPage() {
         {goal.tasks.map((t) => (
           <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
             <input type="checkbox" checked={t.done} style={{ width: "auto" }} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-            <span style={{ flex: 1 }}>{t.title} <ImportanceBadge value={t.importance} /></span>
+            <span style={{ flex: 1 }}>{t.title}</span>
             <ImportanceSelect value={t.importance} label="" onChange={async (v) => { await patch("/api/tasks", { id: t.id, importance: v }); load(); }} />
             <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
           </label>
