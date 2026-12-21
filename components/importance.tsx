@@ -16,7 +16,7 @@ export function ImportanceBadge({ value }: { value?: string | null }) {
       : v === "low"
         ? { color: "#888" }
         : {};
-  return <span className="badge" style={style}>{importanceLabel(v)} importance</span>;
+  return <span className="badge" style={style}>{importanceLabel(v)}</span>;
 }
 
 export function ImportanceSelect({
