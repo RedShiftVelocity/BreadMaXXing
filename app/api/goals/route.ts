@@ -13,6 +13,7 @@ export async function POST(req: Request) {
     why: b.why ? String(b.why) : undefined,
     parentId: b.parentId ?? null, status: "active" as const, createdAt: stamp(),
     deadline: b.deadline ? String(b.deadline) : null,
+    importance: ['low','medium','high'].includes(b.importance) ? b.importance : 'medium',
   };
   await insertGoal(goal);
   if (b.parentId) await insertRelation({ id: newId("rel"), fromType: "subgoal", fromId: goal.id, toType: "goal", toId: b.parentId, type: "part-of" });

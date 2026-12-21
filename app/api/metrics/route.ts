@@ -1,4 +1,4 @@
-import { snapshot, insertMetric, deleteMetric, promoteMetric, newId, progress } from "@/lib/store";
+import { snapshot, insertMetric, deleteMetric, promoteMetric, setImportance, newId, progress } from "@/lib/store";
 import { ok, err, body } from "@/lib/http";
 export async function GET() {
   const s = await snapshot();
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     id: newId("metric"), goalId: b.goalId, role: role as "primary" | "secondary",
     name: String(b.name), unit: String(b.unit ?? ""),
     start: Number(b.start ?? 0), current: Number(b.current ?? b.start ?? 0),
-    target: Number(b.target ?? 100), logs: [],
+    target: Number(b.target ?? 100), logs: [], importance: ['low','medium','high'].includes(b.importance) ? b.importance : 'medium',
   };
   await insertMetric(metric);
   return ok({ ...metric, progress: progress(metric) }, 201);
@@ -28,6 +28,10 @@ export async function DELETE(req: Request) {
 }
 export async function PATCH(req: Request) {
   const b = await body(req);
+  if (b.importance && b.id && ['low','medium','high'].includes(b.importance)) {
+    const m = await setImportance("metric", String(b.id), b.importance);
+    return m ? ok(m) : err("metric not found", 404);
+  }
   if (b.promote && b.id) {
     const m = await promoteMetric(String(b.id));
     return m ? ok({ ...m, progress: progress(m) }) : err("metric not found", 404);

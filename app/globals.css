@@ -105,3 +105,11 @@ button,.btn{padding:7px 14px;min-height:36px;font-size:14px}
 footer{margin-top:36px;padding-top:12px}
 .wrap{padding:24px 20px 64px}
 @media (max-width:720px){.content{padding:16px 14px 48px}.card{padding:14px}}
+.imp-trigger{background:#fff;border:1px solid var(--line2);border-radius:6px;padding:7px 10px;min-height:36px;font-size:14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;color:var(--text)}
+.imp-content{background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.12);padding:4px;z-index:50}
+.imp-content [role=option]{padding:7px 10px;border-radius:6px;cursor:pointer;font-size:14px}
+.imp-content [role=option][data-highlighted],.imp-content [role=option]:hover{background:#f5f5f5}
+.actionbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.actionbar>*{flex:none}
+.actionbar input[type=text],.actionbar .tagsinput{flex:1 1 180px;min-width:160px}
+.actionbar select,.actionbar input[type=date]{width:auto}
