@@ -20,6 +20,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     area: b.area !== undefined ? (b.area ? String(b.area) : null) : undefined,
     tags: Array.isArray(b.tags) ? b.tags.map(String) : undefined,
     favorite: typeof b.favorite === "boolean" ? b.favorite : undefined,
+    deadline: b.deadline !== undefined ? (b.deadline ? String(b.deadline) : null) : undefined,
   });
   if (!goal) return err("goal not found", 404);
   const s = await snapshot();

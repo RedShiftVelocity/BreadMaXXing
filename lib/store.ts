@@ -24,6 +24,7 @@ export interface Goal {
   parentId?: string | null; status: "active" | "tbd" | "done"; createdAt: string;
   checkinCadence?: "daily" | "weekly" | "monthly" | null;
   area?: string | null; tags?: string[]; favorite?: boolean;
+  deadline?: string | null;
 }
 export interface Task {
   id: string; owner: string; title: string; goalId?: string | null;
@@ -119,6 +120,7 @@ async function ensureInit() {
     await q`alter table goals add column if not exists area text`;
     await q`alter table goals add column if not exists tags text default ''`;
     await q`alter table goals add column if not exists favorite boolean default false`;
+    await q`alter table goals add column if not exists deadline date`;
     await q`create table if not exists habits (id text primary key, owner text not null, title text not null, goal_id text, days text default '', created_at timestamptz default now())`;
     await q`create table if not exists settings (key text primary key, value text)`;
     await q`create table if not exists attachments (id text primary key, owner text not null, entity_type text not null, entity_id text not null, url text not null, name text, created_at timestamptz default now())`;
@@ -157,7 +159,8 @@ export async function snapshot(): Promise<Snapshot> {
   ]);
   return {
     goals: goals.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, why: r.why ?? undefined, parentId: r.parent_id, status: r.status, createdAt: iso(r.created_at), checkinCadence: r.checkin_cadence ?? null, area: r.area ?? null,
-      tags: r.tags ? String(r.tags).split(",").filter(Boolean) : [], favorite: Boolean(r.favorite) })),
+      tags: r.tags ? String(r.tags).split(",").filter(Boolean) : [], favorite: Boolean(r.favorite),
+      deadline: r.deadline ? iso(r.deadline).slice(0, 10) : null })),
     metrics: metrics.map((r: any) => ({
       id: r.id, goalId: r.goal_id, role: r.role, name: r.name, unit: r.unit ?? "",
       start: Number(r.start_value), current: Number(r.current_value), target: Number(r.target_value),
@@ -176,7 +179,7 @@ export async function snapshot(): Promise<Snapshot> {
 export async function insertGoal(goal: Goal) {
   if (!usingNeon()) { mem.goals.push(goal); return; }
   await ensureInit();
-  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt})`;
+  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at,deadline) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt},${goal.deadline ?? null})`;
 }
 export async function insertMetric(m: Metric) {
   if (!usingNeon()) { mem.metrics.push(m); return; }
@@ -234,7 +237,7 @@ export async function insertAttachment(a: Attachment) {
   await sql()`insert into attachments (id,owner,entity_type,entity_id,url,name,created_at) values (${a.id},${a.owner},${a.entityType},${a.entityId},${a.url},${a.name},${a.createdAt})`;
 }
 
-export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string; title?: string; why?: string; area?: string | null; tags?: string[]; favorite?: boolean }) {
+export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string; title?: string; why?: string; area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null }) {
   if (!usingNeon()) {
     const g = mem.goals.find((x) => x.id === id);
     if (!g) return null;
@@ -245,6 +248,7 @@ export async function patchGoal(id: string, patch: { checkinCadence?: string | n
     if (patch.area !== undefined) g.area = patch.area;
     if (patch.tags) g.tags = patch.tags;
     if (typeof patch.favorite === "boolean") g.favorite = patch.favorite;
+    if (patch.deadline !== undefined) g.deadline = patch.deadline;
     return g;
   }
   await ensureInit();
@@ -256,6 +260,7 @@ export async function patchGoal(id: string, patch: { checkinCadence?: string | n
   if (patch.area !== undefined) await q`update goals set area=${patch.area} where id=${id}`;
   if (patch.tags) await q`update goals set tags=${patch.tags.join(",")} where id=${id}`;
   if (typeof patch.favorite === "boolean") await q`update goals set favorite=${patch.favorite} where id=${id}`;
+  if (patch.deadline !== undefined) await q`update goals set deadline=${patch.deadline} where id=${id}`;
   const s = await snapshot();
   return s.goals.find((x) => x.id === id) ?? null;
 }
