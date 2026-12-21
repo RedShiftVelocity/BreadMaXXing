@@ -113,3 +113,17 @@ footer{margin-top:36px;padding-top:12px}
 .actionbar>*{flex:none}
 .actionbar input[type=text],.actionbar .tagsinput{flex:1 1 180px;min-width:160px}
 .actionbar select,.actionbar input[type=date]{width:auto}
+.fieldgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field select,.field input{width:100%}
+.field-wide{grid-column:span 2}
+.actionbar{margin-bottom:0}
+/* compact controls, Vercel dashboard size */
+button,.btn{height:32px;min-height:32px;padding:0 12px;font-size:13.5px;border-radius:6px;line-height:1}
+input,textarea,select{height:32px;min-height:32px;padding:0 10px;font-size:13.5px;border-radius:6px}
+textarea{height:auto;padding:8px 10px}
+input[type=file]{height:auto;padding:5px 10px}
+.imp-trigger{height:32px;min-height:32px;padding:0 10px;font-size:13.5px}
+.navitem{height:32px;min-height:32px;padding:0 10px}
+.badge{font-size:12px;padding:0 8px;line-height:20px}
+.card{padding:16px}

@@ -163,16 +163,20 @@ export default function GoalPage() {
             await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
             location.href = "/";
           }}>Delete</button>
+        </div>
+        <div className="fieldgrid">
+          <span className="field"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Life area</span>
           <select value={goal.area ?? ""} style={{ width: "auto" }} onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { area: e.target.value || null }); load(); }}>
             <option value="">Life area…</option>
             {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
-          </select>
+          </select></span>
           <ImportanceSelect value={goal.importance} onChange={async (v) => { await patch(`/api/goals/${goal.id}`, { importance: v }); setNote(`Importance set to ${v}.`); load(); }} />
-          <label style={{ display: "inline", margin: 0 }}>Deadline </label>
-          <input type="date" value={goal.deadline ?? ""} style={{ width: "auto" }}
-            onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} />
+          <span className="field"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Deadline</span>
+          <input type="date" value={goal.deadline ?? ""}
+            onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} /></span>
+          <span className="field field-wide"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Tags</span>
           <input className="tagsinput" placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")}
-            onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
+            onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} /></span>
         </div>
       </div>
 
