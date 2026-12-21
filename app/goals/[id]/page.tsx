@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
+import { UnitSelect } from "@/components/unit-select";
 
 type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
 type Goal = {
@@ -235,7 +236,7 @@ export default function GoalPage() {
           <label>Name</label>
           <input required value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Sleep" />
           <label>Unit</label>
-          <input value={sec.unit} onChange={(e) => setSec({ ...sec, unit: e.target.value })} placeholder="hrs, kg, chapters…" />
+          <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} />
           <label>Target</label>
           <input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
           <p><button type="submit">Add metric</button></p>
