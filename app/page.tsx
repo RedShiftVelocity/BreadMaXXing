@@ -8,11 +8,19 @@ type Goal = {
   subgoals: { id: string; title: string }[];
   tasks: { id: string; title: string; done: boolean }[];
   checkinDue?: boolean; checkinCadence?: string | null;
-  area?: string | null; tags?: string[]; favorite?: boolean;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null;
 };
 type Checkin = { id: string; goalId?: string | null; lookingFor?: string; found?: string; createdAt: string };
 type Habit = { id: string; title: string; days: string[] };
 type Task = { id: string; title: string; done: boolean; goalId?: string | null };
+export function deadlineLabel(deadline?: string | null): string | null {
+  if (!deadline) return null;
+  const days = Math.round((new Date(deadline + "T12:00:00").getTime() - new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime()) / 86400000);
+  if (days < 0) return `Overdue by ${-days}d (${deadline})`;
+  if (days === 0) return `Due today (${deadline})`;
+  if (days === 1) return `Due tomorrow (${deadline})`;
+  return `Due in ${days}d (${deadline})`;
+}
 const AREAS = ["Health", "Work", "Money", "Family", "Friends", "Learning", "Home", "Fun", "Spirit"];
 type View = "today" | "goals" | "tasks" | "habits" | "checkins" | "vision" | "settings";
 const NAV: { id: View; label: string; icon: string }[] = [
@@ -35,7 +43,7 @@ export default function Home() {
   const [editingVision, setEditingVision] = useState(false);
   const [storage, setStorage] = useState("");
   const [note, setNote] = useState("");
-  const [form, setForm] = useState({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "" });
+  const [form, setForm] = useState({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "", deadline: "" });
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "", goalId: "" });
   const [habitTitle, setHabitTitle] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
@@ -68,7 +76,7 @@ export default function Home() {
   async function addGoal(e: React.FormEvent) {
     e.preventDefault();
     const r = await post("/api/goals", {
-      title: form.title, why: form.why || undefined,
+      title: form.title, why: form.why || undefined, deadline: form.deadline || null,
       primaryMetric: form.metricName
         ? { name: form.metricName, unit: form.metricUnit, start: 0, current: 0, target: Number(form.metricTarget) }
         : undefined,
@@ -77,7 +85,7 @@ export default function Home() {
     if (form.area && created.id) {
       await fetch(`/api/goals/${created.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ area: form.area }) });
     }
-    setForm({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "" });
+    setForm({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "", deadline: "" });
     setNote("Goal added."); load();
   }
   async function toggleTask(id: string, done: boolean) {
@@ -125,6 +133,7 @@ export default function Home() {
       {g.checkinDue && <span className="badge gold">Check-in due</span>}
       {g.favorite && <span className="badge gold">♥ favorite</span>}
       {g.area && <span className="badge">{g.area}</span>}
+      {deadlineLabel(g.deadline) && <span className="badge gold">{deadlineLabel(g.deadline)}</span>}
       {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
       {g.primaryMetric && (
         <div className="metric">
@@ -220,7 +229,7 @@ export default function Home() {
             </div>
 
             <h2>Goals</h2>
-            <div className="grid">{top.map(goalCard)}</div>
+            <div className="grid">{[...top].sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999")).map(goalCard)}</div>
           </>
         )}
 
@@ -253,6 +262,8 @@ export default function Home() {
                 <option value="">None</option>
                 {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
+              <label>Deadline (optional)</label>
+              <input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
               <label>Primary metric (optional)</label>
               <input value={form.metricName} onChange={(e) => setForm({ ...form, metricName: e.target.value })} placeholder="e.g. Happy users" />
               <label>Unit</label>

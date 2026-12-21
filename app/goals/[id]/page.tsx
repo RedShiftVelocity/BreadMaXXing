@@ -11,7 +11,7 @@ type Goal = {
   attachments: { id: string; url: string; name: string }[];
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
   checkinCadence?: string | null; checkinDue?: boolean;
-  area?: string | null; tags?: string[]; favorite?: boolean;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null;
 };
 
 function Spark({ m }: { m: Metric }) {
@@ -166,6 +166,9 @@ export default function GoalPage() {
             <option value="">Life area…</option>
             {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
+          <label style={{ display: "inline", margin: 0 }}>Deadline </label>
+          <input type="date" value={goal.deadline ?? ""} style={{ width: "auto" }}
+            onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} />
           <input placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")} style={{ flex: 1 }}
             onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
         </div>
