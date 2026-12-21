@@ -179,8 +179,6 @@ export default function Home() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <p className="brand">BreadMaXXing</p>
-        <p className="small" style={{ marginTop: 0 }}>Goal planner</p>
         <nav>
           {NAV.map((n) => (
             <button key={n.id} className={`navitem ${view === n.id ? "active" : ""}`} onClick={() => go(n.id)}>
@@ -286,7 +284,7 @@ export default function Home() {
               {tasks.map((t) => (
                 <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={t.done} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-                  <span style={{ flex: 1 }}>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null} <ImportanceBadge value={t.importance} /></span>
+                  <span style={{ flex: 1 }}>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null}</span>
                   <ImportanceSelect value={t.importance} label="" onChange={async (v) => { await fetch("/api/tasks", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: t.id, importance: v }) }); load(); }} />
                   <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
                 </label>
@@ -307,7 +305,7 @@ export default function Home() {
               {habits.map((h) => (
                 <label className="task" key={h.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
-                  <span style={{ flex: 1 }}>{h.title} <span className="small">· done {h.days.length} days · {h.days.includes(today) ? "done today" : "not yet today"}</span> <ImportanceBadge value={h.importance} /></span>
+                  <span style={{ flex: 1 }}>{h.title} <span className="small">· done {h.days.length} days · {h.days.includes(today) ? "done today" : "not yet today"}</span></span>
                   <ImportanceSelect value={h.importance} label="" onChange={async (v) => { await fetch("/api/habits", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: h.id, importance: v }) }); load(); }} />
                 </label>
               ))}
