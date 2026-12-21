@@ -42,7 +42,7 @@ Never push to Vercel without a local build first (free quota).
 - [ ] Log metric value → current, progress %, sparkline, log history update
 - [ ] Add secondary metric → shows as (secondary), does not change primary progress
 - [ ] Promote secondary → becomes (primary), old primary becomes (secondary)
-- [ ] Delete metric (confirm) → gone; delete goal (confirm) → gone everywhere
+- [ ] Delete metric (in-page confirm, no native dialog) → gone; delete goal (in-page confirm) → gone everywhere, including its subgoals, metrics, tasks, habits and check-ins
 - [ ] Add/toggle/delete task; add subgoal → appears, opens its own page, part-of link listed
 - [ ] Attach photo/file (≤25 MB) → thumbnail + name; >25 MB rejected; remove attachment
 - [ ] Link goal (related/depends-on/blocks/contributes-to) → listed both sides
@@ -50,8 +50,8 @@ Never push to Vercel without a local build first (free quota).
 
 ## 5. Tasks / Habits / Check-ins views
 - [ ] Add task (no goal), toggle, delete
-- [ ] Add habit, toggle today on/off, day count correct
-- [ ] Check-in with and without goal; history newest first
+- [ ] Add habit, toggle today on/off, day count correct; delete habit (✕) → gone
+- [ ] Check-in with and without goal; history newest first; delete check-in → gone
 
 ## 6. Vision
 - [ ] Vision shows as stable text; only ✎ Edit button; no textarea by default

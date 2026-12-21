@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
 import { UnitSelect } from "@/components/unit-select";
+import { ConfirmDelete } from "@/components/confirm-delete";
 
 type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
 type Goal = {
@@ -157,11 +158,10 @@ export default function GoalPage() {
             await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
             setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done."); load();
           }}>{goal.status === "done" ? "Reopen" : "Mark done"}</button>
-          <button className="ghost" onClick={async () => {
-            if (!confirm(`Delete "${goal.title}" and its metrics? This cannot be undone.`)) return;
+          <ConfirmDelete label="Delete" confirmLabel={`Delete "${goal.title}"?`} onConfirm={async () => {
             await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
             location.href = "/";
-          }}>Delete</button>
+          }} />
         </div>
         <div className="fieldgrid">
           <span className="field"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Life area</span>
@@ -224,10 +224,9 @@ export default function GoalPage() {
                 <button className="ghost" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the primary metric.`); load(); }}>Make primary</button>
               )}
               <ImportanceSelect value={m.importance} label="" onChange={async (v) => { await patch("/api/metrics", { id: m.id, importance: v }); load(); }} />
-              <button className="ghost" onClick={async () => {
-                if (!confirm(`Delete metric "${m.name}"?`)) return;
+              <ConfirmDelete label="Delete metric" confirmLabel={`Delete "${m.name}"?`} onConfirm={async () => {
                 await fetch(`/api/metrics?id=${m.id}`, { method: "DELETE" }); load();
-              }}>Delete metric</button>
+              }} />
             </p>
           </article>
         ))}

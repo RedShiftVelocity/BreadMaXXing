@@ -308,6 +308,7 @@ export default function Home() {
                   <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
                   <span style={{ flex: 1 }}>{h.title} <span className="small">· done {h.days.length} days · {h.days.includes(today) ? "done today" : "not yet today"}</span></span>
                   <ImportanceSelect value={h.importance} label="" onChange={async (v) => { await fetch("/api/habits", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: h.id, importance: v }) }); load(); }} />
+                  <button className="ghost" type="button" aria-label="Delete habit" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/habits?id=${h.id}`, { method: "DELETE" }); load(); }}>✕</button>
                 </label>
               ))}
               {habits.length === 0 && <p className="small">No habits yet.</p>}
@@ -331,6 +332,7 @@ export default function Home() {
                   {c.lookingFor && <p><b>Worked on:</b> {c.lookingFor}</p>}
                   {c.found && <p><b>Update:</b> {c.found}</p>}
                   <p className="small">{new Date(c.createdAt).toLocaleString()}</p>
+                  <p><button className="ghost" type="button" aria-label="Delete check-in" onClick={async () => { await fetch(`/api/checkins?id=${c.id}`, { method: "DELETE" }); load(); }}>Delete check-in</button></p>
                 </article>
               ))}
             </div>
