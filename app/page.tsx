@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
 
 type Metric = { id: string; name: string; unit: string; current: number; target: number; progress: number };
 type Goal = {
@@ -8,11 +9,11 @@ type Goal = {
   subgoals: { id: string; title: string }[];
   tasks: { id: string; title: string; done: boolean }[];
   checkinDue?: boolean; checkinCadence?: string | null;
-  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string;
 };
 type Checkin = { id: string; goalId?: string | null; lookingFor?: string; found?: string; createdAt: string };
-type Habit = { id: string; title: string; days: string[] };
-type Task = { id: string; title: string; done: boolean; goalId?: string | null };
+type Habit = { id: string; title: string; days: string[]; importance?: string };
+type Task = { id: string; title: string; done: boolean; goalId?: string | null; importance?: string };
 export function deadlineLabel(deadline?: string | null): string | null {
   if (!deadline) return null;
   const days = Math.round((new Date(deadline + "T12:00:00").getTime() - new Date(new Date().toISOString().slice(0, 10) + "T12:00:00").getTime()) / 86400000);
@@ -43,7 +44,7 @@ export default function Home() {
   const [editingVision, setEditingVision] = useState(false);
   const [storage, setStorage] = useState("");
   const [note, setNote] = useState("");
-  const [form, setForm] = useState({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "", deadline: "" });
+  const [form, setForm] = useState({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "", deadline: "", importance: "medium" });
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "", goalId: "" });
   const [habitTitle, setHabitTitle] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
@@ -76,7 +77,7 @@ export default function Home() {
   async function addGoal(e: React.FormEvent) {
     e.preventDefault();
     const r = await post("/api/goals", {
-      title: form.title, why: form.why || undefined, deadline: form.deadline || null,
+      title: form.title, why: form.why || undefined, deadline: form.deadline || null, importance: form.importance,
       primaryMetric: form.metricName
         ? { name: form.metricName, unit: form.metricUnit, start: 0, current: 0, target: Number(form.metricTarget) }
         : undefined,
@@ -85,7 +86,7 @@ export default function Home() {
     if (form.area && created.id) {
       await fetch(`/api/goals/${created.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ area: form.area }) });
     }
-    setForm({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "", deadline: "" });
+    setForm({ title: "", why: "", metricName: "", metricUnit: "", metricTarget: "100", area: "", deadline: "", importance: "medium" });
     setNote("Goal added."); load();
   }
   async function toggleTask(id: string, done: boolean) {
@@ -134,6 +135,7 @@ export default function Home() {
       {g.favorite && <span className="badge gold">♥ favorite</span>}
       {g.area && <span className="badge">{g.area}</span>}
       {deadlineLabel(g.deadline) && <span className="badge gold">{deadlineLabel(g.deadline)}</span>}
+      <ImportanceBadge value={g.importance} />
       {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
       {g.primaryMetric && (
         <div className="metric">
@@ -211,7 +213,7 @@ export default function Home() {
               {openTasks.map((t) => (
                 <label className="task" key={t.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={t.done} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-                  <span>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null}</span>
+                  <span>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null} <ImportanceBadge value={t.importance} /></span>
                 </label>
               ))}
               {openTasks.length === 0 && <p className="small">No open tasks.</p>}
@@ -222,7 +224,7 @@ export default function Home() {
               {habits.map((h) => (
                 <label className="task" key={h.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
-                  <span>{h.title} <span className="small">· {h.days.length} days total</span></span>
+                  <span>{h.title} <span className="small">· {h.days.length} days total</span> <ImportanceBadge value={h.importance} /></span>
                 </label>
               ))}
               {habits.length === 0 && <p className="small">No habits yet. Add one in Habits.</p>}
@@ -264,6 +266,7 @@ export default function Home() {
               </select>
               <label>Deadline (optional)</label>
               <input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
+              <p style={{ marginTop: 12 }}><ImportanceSelect value={form.importance} onChange={(v) => setForm({ ...form, importance: v })} /></p>
               <label>Primary metric (optional)</label>
               <input value={form.metricName} onChange={(e) => setForm({ ...form, metricName: e.target.value })} placeholder="e.g. Happy users" />
               <label>Unit</label>
@@ -283,7 +286,8 @@ export default function Home() {
               {tasks.map((t) => (
                 <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={t.done} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-                  <span style={{ flex: 1 }}>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null}</span>
+                  <span style={{ flex: 1 }}>{t.title}{t.goalId && goalTitle(t.goalId) ? <span className="small"> · {goalTitle(t.goalId)}</span> : null} <ImportanceBadge value={t.importance} /></span>
+                  <ImportanceSelect value={t.importance} label="" onChange={async (v) => { await fetch("/api/tasks", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: t.id, importance: v }) }); load(); }} />
                   <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
                 </label>
               ))}
@@ -303,7 +307,8 @@ export default function Home() {
               {habits.map((h) => (
                 <label className="task" key={h.id}>
                   <input type="checkbox" style={{ width: "auto" }} checked={h.days.includes(today)} onChange={() => toggleHabit(h.id)} />
-                  <span>{h.title} <span className="small">· done {h.days.length} days · {h.days.includes(today) ? "done today" : "not yet today"}</span></span>
+                  <span style={{ flex: 1 }}>{h.title} <span className="small">· done {h.days.length} days · {h.days.includes(today) ? "done today" : "not yet today"}</span> <ImportanceBadge value={h.importance} /></span>
+                  <ImportanceSelect value={h.importance} label="" onChange={async (v) => { await fetch("/api/habits", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: h.id, importance: v }) }); load(); }} />
                 </label>
               ))}
               {habits.length === 0 && <p className="small">No habits yet.</p>}

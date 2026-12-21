@@ -1,17 +1,18 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
+import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
 
-type Metric = { id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
+type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
 type Goal = {
   id: string; title: string; why?: string; parentId?: string | null; status: string;
   primaryMetric: Metric | null; secondaryMetrics: Metric[];
   subgoals: { id: string; title: string }[];
-  tasks: { id: string; title: string; done: boolean }[];
+  tasks: { id: string; title: string; done: boolean; importance?: string }[];
   attachments: { id: string; url: string; name: string }[];
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
   checkinCadence?: string | null; checkinDue?: boolean;
-  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string;
 };
 
 function Spark({ m }: { m: Metric }) {
@@ -148,7 +149,7 @@ export default function GoalPage() {
       </p>
 
       <div className="card" style={{ marginTop: 14 }}>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <div className="actionbar">
           <button className="ghost" onClick={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
             {goal.favorite ? "♥ Favorited" : "♡ Favorite"}
           </button>
@@ -166,10 +167,11 @@ export default function GoalPage() {
             <option value="">Life area…</option>
             {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
+          <ImportanceSelect value={goal.importance} onChange={async (v) => { await patch(`/api/goals/${goal.id}`, { importance: v }); setNote(`Importance set to ${v}.`); load(); }} />
           <label style={{ display: "inline", margin: 0 }}>Deadline </label>
           <input type="date" value={goal.deadline ?? ""} style={{ width: "auto" }}
             onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} />
-          <input placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")} style={{ flex: 1 }}
+          <input className="tagsinput" placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")}
             onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
         </div>
       </div>
@@ -201,7 +203,7 @@ export default function GoalPage() {
                 <span className="val">{m.current} / {m.target} {m.unit}</span>
               </div>
               <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
-              <span className="small">{m.progress}% complete · started at {m.start}</span>
+              <span className="small">{m.progress}% complete · started at {m.start}</span> <ImportanceBadge value={m.importance} />
             </div>
             <Spark m={m} />
             <p className="small" style={{ margin: "2px 0" }}>Trend — dashed line is the target ({m.target} {m.unit})</p>
@@ -218,6 +220,7 @@ export default function GoalPage() {
               {!(i === 0 && goal.primaryMetric) && (
                 <button className="ghost" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the primary metric.`); load(); }}>Make primary</button>
               )}
+              <ImportanceSelect value={m.importance} label="" onChange={async (v) => { await patch("/api/metrics", { id: m.id, importance: v }); load(); }} />
               <button className="ghost" onClick={async () => {
                 if (!confirm(`Delete metric "${m.name}"?`)) return;
                 await fetch(`/api/metrics?id=${m.id}`, { method: "DELETE" }); load();
@@ -243,7 +246,8 @@ export default function GoalPage() {
         {goal.tasks.map((t) => (
           <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
             <input type="checkbox" checked={t.done} style={{ width: "auto" }} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-            <span style={{ flex: 1 }}>{t.title}</span>
+            <span style={{ flex: 1 }}>{t.title} <ImportanceBadge value={t.importance} /></span>
+            <ImportanceSelect value={t.importance} label="" onChange={async (v) => { await patch("/api/tasks", { id: t.id, importance: v }); load(); }} />
             <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
           </label>
         ))}
@@ -291,7 +295,7 @@ export default function GoalPage() {
         {goal.connections.length === 0 && <p className="small">No linked goals yet.</p>}
         <form onSubmit={addLink}>
           <label>Link this goal to another</label>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <div className="actionbar">
             <select value={link.toId} onChange={(e) => setLink({ ...link, toId: e.target.value })} style={{ flex: 2 }}>
               <option value="">Choose a goal…</option>
               {allGoals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}

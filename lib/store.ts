@@ -9,6 +9,7 @@ export const DEFAULT_USER = "admin@manishsinha.me";
 export const usingNeon = () => Boolean(process.env.DATABASE_URL);
 
 export type EntityType = "goal" | "subgoal" | "metric" | "task" | "checkin" | "attachment";
+export type Importance = "low" | "medium" | "high";
 export type RelationType =
   | "part-of" | "depends-on" | "blocks" | "related-to"
   | "tracks" | "contributes-to" | "attached-to";
@@ -17,18 +18,18 @@ export interface MetricLog { at: string; value: number; note?: string }
 export interface Metric {
   id: string; goalId: string; role: "primary" | "secondary";
   name: string; unit: string; start: number; current: number; target: number;
-  logs: MetricLog[];
+  logs: MetricLog[]; importance?: Importance;
 }
 export interface Goal {
   id: string; owner: string; title: string; why?: string;
   parentId?: string | null; status: "active" | "tbd" | "done"; createdAt: string;
   checkinCadence?: "daily" | "weekly" | "monthly" | null;
   area?: string | null; tags?: string[]; favorite?: boolean;
-  deadline?: string | null;
+  deadline?: string | null; importance?: Importance;
 }
 export interface Task {
   id: string; owner: string; title: string; goalId?: string | null;
-  done: boolean; createdAt: string;
+  done: boolean; createdAt: string; importance?: Importance;
 }
 export interface Checkin {
   id: string; owner: string; goalId?: string | null;
@@ -44,7 +45,7 @@ export interface Attachment {
 }
 export interface Habit {
   id: string; owner: string; title: string; goalId?: string | null;
-  days: string[]; createdAt: string;
+  days: string[]; createdAt: string; importance?: Importance;
 }
 export interface Snapshot {
   goals: Goal[]; metrics: Metric[]; tasks: Task[];
@@ -121,6 +122,10 @@ async function ensureInit() {
     await q`alter table goals add column if not exists tags text default ''`;
     await q`alter table goals add column if not exists favorite boolean default false`;
     await q`alter table goals add column if not exists deadline date`;
+    await q`alter table goals add column if not exists importance text default 'medium'`;
+    await q`alter table tasks add column if not exists importance text default 'medium'`;
+    await q`alter table metrics add column if not exists importance text default 'medium'`;
+    await q`alter table habits add column if not exists importance text default 'medium'`;
     await q`create table if not exists habits (id text primary key, owner text not null, title text not null, goal_id text, days text default '', created_at timestamptz default now())`;
     await q`create table if not exists settings (key text primary key, value text)`;
     await q`create table if not exists attachments (id text primary key, owner text not null, entity_type text not null, entity_id text not null, url text not null, name text, created_at timestamptz default now())`;
@@ -132,7 +137,7 @@ async function ensureInit() {
         await q`insert into metrics (id,goal_id,role,name,unit,start_value,current_value,target_value) values (${m.id},${m.goalId},${m.role},${m.name},${m.unit},${m.start},${m.current},${m.target}) on conflict do nothing`;
         for (const l of m.logs) await q`insert into metric_logs (metric_id,value,note,at) values (${m.id},${l.value},${l.note ?? null},${l.at})`;
       }
-      for (const t of s.tasks) await q`insert into tasks (id,owner,title,goal_id,done,created_at) values (${t.id},${t.owner},${t.title},${t.goalId ?? null},${t.done},${t.createdAt}) on conflict do nothing`;
+      for (const t of s.tasks) await q`insert into tasks (id,owner,title,goal_id,done,created_at,importance) values (${t.id},${t.owner},${t.title},${t.goalId ?? null},${t.done},${t.createdAt},${t.importance ?? 'medium'}) on conflict do nothing`;
       for (const c of s.checkins) await q`insert into checkins (id,owner,goal_id,looking_for,found,created_at) values (${c.id},${c.owner},${c.goalId ?? null},${c.lookingFor ?? null},${c.found ?? null},${c.createdAt}) on conflict do nothing`;
       for (const h of s.habits) await q`insert into habits (id,owner,title,goal_id,days,created_at) values (${h.id},${h.owner},${h.title},${h.goalId ?? null},${h.days.join(",")},${h.createdAt}) on conflict do nothing`;
       await q`insert into settings (key,value) values ('vision',${s.vision}) on conflict do nothing`;
@@ -160,17 +165,17 @@ export async function snapshot(): Promise<Snapshot> {
   return {
     goals: goals.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, why: r.why ?? undefined, parentId: r.parent_id, status: r.status, createdAt: iso(r.created_at), checkinCadence: r.checkin_cadence ?? null, area: r.area ?? null,
       tags: r.tags ? String(r.tags).split(",").filter(Boolean) : [], favorite: Boolean(r.favorite),
-      deadline: r.deadline ? iso(r.deadline).slice(0, 10) : null })),
+      deadline: r.deadline ? iso(r.deadline).slice(0, 10) : null, importance: r.importance ?? 'medium' })),
     metrics: metrics.map((r: any) => ({
       id: r.id, goalId: r.goal_id, role: r.role, name: r.name, unit: r.unit ?? "",
       start: Number(r.start_value), current: Number(r.current_value), target: Number(r.target_value),
-      logs: logs.filter((l: any) => l.metric_id === r.id).map((l: any) => ({ at: iso(l.at), value: Number(l.value), note: l.note ?? undefined })),
+      importance: r.importance ?? 'medium', logs: logs.filter((l: any) => l.metric_id === r.id).map((l: any) => ({ at: iso(l.at), value: Number(l.value), note: l.note ?? undefined })),
     })),
-    tasks: tasks.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, goalId: r.goal_id, done: r.done, createdAt: iso(r.created_at) })),
+    tasks: tasks.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, goalId: r.goal_id, done: r.done, createdAt: iso(r.created_at), importance: r.importance ?? 'medium' })),
     checkins: checkins.map((r: any) => ({ id: r.id, owner: r.owner, goalId: r.goal_id, lookingFor: r.looking_for ?? undefined, found: r.found ?? undefined, createdAt: iso(r.created_at) })),
     relations: relations.map((r: any) => ({ id: r.id, fromType: r.from_type, fromId: r.from_id, toType: r.to_type, toId: r.to_id, type: r.type, note: r.note ?? undefined })),
     attachments: attachments.map((r: any) => ({ id: r.id, owner: r.owner, entityType: r.entity_type, entityId: r.entity_id, url: r.url, name: r.name ?? "", createdAt: iso(r.created_at) })),
-    habits: habits.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, goalId: r.goal_id, days: r.days ? String(r.days).split(",").filter(Boolean) : [], createdAt: iso(r.created_at) })),
+    habits: habits.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, goalId: r.goal_id, days: r.days ? String(r.days).split(",").filter(Boolean) : [], createdAt: iso(r.created_at), importance: r.importance ?? 'medium' })),
     vision: settings.find((r: any) => r.key === "vision")?.value ?? seed().vision,
   };
 }
@@ -179,12 +184,12 @@ export async function snapshot(): Promise<Snapshot> {
 export async function insertGoal(goal: Goal) {
   if (!usingNeon()) { mem.goals.push(goal); return; }
   await ensureInit();
-  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at,deadline) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt},${goal.deadline ?? null})`;
+  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at,deadline,importance) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt},${goal.deadline ?? null},${goal.importance ?? 'medium'})`;
 }
 export async function insertMetric(m: Metric) {
   if (!usingNeon()) { mem.metrics.push(m); return; }
   await ensureInit();
-  await sql()`insert into metrics (id,goal_id,role,name,unit,start_value,current_value,target_value) values (${m.id},${m.goalId},${m.role},${m.name},${m.unit},${m.start},${m.current},${m.target})`;
+  await sql()`insert into metrics (id,goal_id,role,name,unit,start_value,current_value,target_value,importance) values (${m.id},${m.goalId},${m.role},${m.name},${m.unit},${m.start},${m.current},${m.target},${m.importance ?? 'medium'})`;
 }
 export async function logMetric(metricId: string, value: number, note?: string) {
   if (!usingNeon()) {
@@ -204,7 +209,7 @@ export async function logMetric(metricId: string, value: number, note?: string) 
 export async function insertTask(t: Task) {
   if (!usingNeon()) { mem.tasks.push(t); return; }
   await ensureInit();
-  await sql()`insert into tasks (id,owner,title,goal_id,done,created_at) values (${t.id},${t.owner},${t.title},${t.goalId ?? null},${t.done},${t.createdAt})`;
+  await sql()`insert into tasks (id,owner,title,goal_id,done,created_at,importance) values (${t.id},${t.owner},${t.title},${t.goalId ?? null},${t.done},${t.createdAt},${t.importance ?? 'medium'})`;
 }
 export async function patchTask(id: string, patch: { done?: boolean; title?: string }) {
   if (!usingNeon()) {
@@ -237,7 +242,7 @@ export async function insertAttachment(a: Attachment) {
   await sql()`insert into attachments (id,owner,entity_type,entity_id,url,name,created_at) values (${a.id},${a.owner},${a.entityType},${a.entityId},${a.url},${a.name},${a.createdAt})`;
 }
 
-export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string; title?: string; why?: string; area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null }) {
+export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string; title?: string; why?: string; area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: Importance }) {
   if (!usingNeon()) {
     const g = mem.goals.find((x) => x.id === id);
     if (!g) return null;
@@ -249,6 +254,7 @@ export async function patchGoal(id: string, patch: { checkinCadence?: string | n
     if (patch.tags) g.tags = patch.tags;
     if (typeof patch.favorite === "boolean") g.favorite = patch.favorite;
     if (patch.deadline !== undefined) g.deadline = patch.deadline;
+    if (patch.importance) g.importance = patch.importance;
     return g;
   }
   await ensureInit();
@@ -261,6 +267,7 @@ export async function patchGoal(id: string, patch: { checkinCadence?: string | n
   if (patch.tags) await q`update goals set tags=${patch.tags.join(",")} where id=${id}`;
   if (typeof patch.favorite === "boolean") await q`update goals set favorite=${patch.favorite} where id=${id}`;
   if (patch.deadline !== undefined) await q`update goals set deadline=${patch.deadline} where id=${id}`;
+  if (patch.importance) await q`update goals set importance=${patch.importance} where id=${id}`;
   const s = await snapshot();
   return s.goals.find((x) => x.id === id) ?? null;
 }
@@ -357,7 +364,7 @@ export async function promoteMetric(id: string) {
 export async function insertHabit(h: Habit) {
   if (!usingNeon()) { mem.habits.push(h); return; }
   await ensureInit();
-  await sql()`insert into habits (id,owner,title,goal_id,days,created_at) values (${h.id},${h.owner},${h.title},${h.goalId ?? null},${h.days.join(",")},${h.createdAt})`;
+  await sql()`insert into habits (id,owner,title,goal_id,days,created_at,importance) values (${h.id},${h.owner},${h.title},${h.goalId ?? null},${h.days.join(",")},${h.createdAt},${h.importance ?? 'medium'})`;
 }
 export async function toggleHabitDay(id: string, day: string) {
   const s = await snapshot();
@@ -374,4 +381,22 @@ export async function setVision(vision: string) {
   await ensureInit();
   await sql()`insert into settings (key,value) values ('vision',${vision}) on conflict (key) do update set value=${vision}`;
   return vision;
+}
+
+export async function setImportance(kind: "task" | "metric" | "habit", id: string, importance: Importance) {
+  if (!usingNeon()) {
+    const list = kind === "task" ? mem.tasks : kind === "metric" ? mem.metrics : mem.habits;
+    const item = list.find((x) => x.id === id);
+    if (!item) return null;
+    item.importance = importance;
+    return item;
+  }
+  await ensureInit();
+  const q = sql();
+  if (kind === "task") await q`update tasks set importance=${importance} where id=${id}`;
+  if (kind === "metric") await q`update metrics set importance=${importance} where id=${id}`;
+  if (kind === "habit") await q`update habits set importance=${importance} where id=${id}`;
+  const s = await snapshot();
+  const list = kind === "task" ? s.tasks : kind === "metric" ? s.metrics : s.habits;
+  return list.find((x) => x.id === id) ?? null;
 }
