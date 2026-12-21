@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
+import { UnitSelect } from "@/components/unit-select";
 
 type Metric = { id: string; name: string; unit: string; current: number; target: number; progress: number };
 type Goal = {
@@ -268,7 +269,7 @@ export default function Home() {
               <label>Primary metric (optional)</label>
               <input value={form.metricName} onChange={(e) => setForm({ ...form, metricName: e.target.value })} placeholder="e.g. Happy users" />
               <label>Unit</label>
-              <input value={form.metricUnit} onChange={(e) => setForm({ ...form, metricUnit: e.target.value })} placeholder="people, kg, chapters…" />
+              <UnitSelect value={form.metricUnit} onChange={(v) => setForm({ ...form, metricUnit: v })} />
               <label>Target</label>
               <input type="number" value={form.metricTarget} onChange={(e) => setForm({ ...form, metricTarget: e.target.value })} />
               <p><button type="submit">Add goal</button></p>
