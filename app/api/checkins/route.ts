@@ -1,5 +1,5 @@
-import { snapshot, insertCheckin, newId, stamp, DEFAULT_USER } from "@/lib/store";
-import { ok, body } from "@/lib/http";
+import { snapshot, insertCheckin, deleteCheckin, newId, stamp, DEFAULT_USER } from "@/lib/store";
+import { ok, err, body } from "@/lib/http";
 export async function GET() { const s = await snapshot(); return ok({ checkins: s.checkins }); }
 export async function POST(req: Request) {
   const b = await body(req);
@@ -10,4 +10,9 @@ export async function POST(req: Request) {
   };
   await insertCheckin(checkin);
   return ok(checkin, 201);
+}
+
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  return (await deleteCheckin(id)) ? ok({ deleted: id }) : err("check-in not found", 404);
 }

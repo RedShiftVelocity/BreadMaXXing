@@ -1,4 +1,4 @@
-import { snapshot, insertHabit, toggleHabitDay, setImportance, newId, stamp, DEFAULT_USER } from "@/lib/store";
+import { snapshot, insertHabit, toggleHabitDay, setImportance, deleteHabit, newId, stamp, DEFAULT_USER } from "@/lib/store";
 import { ok, err, body } from "@/lib/http";
 export async function GET() { const s = await snapshot(); return ok({ habits: s.habits }); }
 export async function POST(req: Request) {
@@ -17,4 +17,9 @@ export async function PATCH(req: Request) {
   const day = b.day ? String(b.day) : new Date().toISOString().slice(0, 10);
   const habit = await toggleHabitDay(String(b.id ?? ""), day);
   return habit ? ok(habit) : err("habit not found", 404);
+}
+
+export async function DELETE(req: Request) {
+  const id = new URL(req.url).searchParams.get("id") ?? "";
+  return (await deleteHabit(id)) ? ok({ deleted: id }) : err("habit not found", 404);
 }

@@ -309,21 +309,57 @@ export function connectionsOf(s: Snapshot, type: EntityType, id: string) {
 }
 
 export async function deleteGoal(id: string) {
+  // Deleting a goal deletes its whole subtree: subgoals, and every metric,
+  // task, habit, check-in, attachment and relation tied to any of them.
+  // (Before this, subgoals/tasks/habits/check-ins were orphaned and stayed
+  // in the database, invisible but undeletable from the UI.)
+  const snap = await snapshot();
+  if (!snap.goals.some((g) => g.id === id)) return false;
+  const ids = new Set<string>([id]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const g of snap.goals) {
+      if (g.parentId && ids.has(g.parentId) && !ids.has(g.id)) { ids.add(g.id); grew = true; }
+    }
+  }
   if (!usingNeon()) {
-    const i = mem.goals.findIndex((x) => x.id === id);
-    if (i < 0) return false;
-    mem.goals.splice(i, 1);
-    mem.metrics = mem.metrics.filter((m) => m.goalId !== id);
-    mem.relations = mem.relations.filter((r) => r.fromId !== id && r.toId !== id);
+    mem.goals = mem.goals.filter((g) => !ids.has(g.id));
+    mem.metrics = mem.metrics.filter((m) => !ids.has(m.goalId));
+    mem.tasks = mem.tasks.filter((t) => !(t.goalId && ids.has(t.goalId)));
+    mem.habits = mem.habits.filter((h) => !(h.goalId && ids.has(h.goalId)));
+    mem.checkins = mem.checkins.filter((c) => !(c.goalId && ids.has(c.goalId)));
+    mem.relations = mem.relations.filter((r) => !ids.has(r.fromId) && !ids.has(r.toId));
+    mem.attachments = mem.attachments.filter((a) => !ids.has(a.entityId));
     return true;
   }
   await ensureInit();
   const q = sql();
-  await q`delete from metric_logs where metric_id in (select id from metrics where goal_id=${id})`;
-  await q`delete from metrics where goal_id=${id}`;
-  await q`delete from relations where from_id=${id} or to_id=${id}`;
-  await q`delete from attachments where entity_id=${id}`;
-  const rows = await q`delete from goals where id=${id} returning id`;
+  for (const gid of ids) {
+    await q`delete from metric_logs where metric_id in (select id from metrics where goal_id=${gid})`;
+    await q`delete from metrics where goal_id=${gid}`;
+    await q`delete from tasks where goal_id=${gid}`;
+    await q`delete from habits where goal_id=${gid}`;
+    await q`delete from checkins where goal_id=${gid}`;
+    await q`delete from relations where from_id=${gid} or to_id=${gid}`;
+    await q`delete from attachments where entity_id=${gid}`;
+  }
+  let deleted = false;
+  for (const gid of ids) {
+    const rows = await q`delete from goals where id=${gid} returning id`;
+    if (gid === id) deleted = rows.length > 0;
+  }
+  return deleted;
+}
+export async function deleteHabit(id: string) {
+  if (!usingNeon()) { const n = mem.habits.length; mem.habits = mem.habits.filter((h) => h.id !== id); return mem.habits.length < n; }
+  await ensureInit();
+  const rows = await sql()`delete from habits where id=${id} returning id`;
+  return rows.length > 0;
+}
+export async function deleteCheckin(id: string) {
+  if (!usingNeon()) { const n = mem.checkins.length; mem.checkins = mem.checkins.filter((c) => c.id !== id); return mem.checkins.length < n; }
+  await ensureInit();
+  const rows = await sql()`delete from checkins where id=${id} returning id`;
   return rows.length > 0;
 }
 export async function deleteTask(id: string) {
