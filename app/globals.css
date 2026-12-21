@@ -145,3 +145,8 @@ input[type=file]{border:0;padding:0;height:auto;min-height:0}
 .card:empty{display:none}
 h2{margin:24px 0 10px}
 .metric .bar{height:6px}
+form button[type=submit],form>button{margin-top:14px}
+form p.small{margin-top:10px;margin-bottom:0}
+form label{margin-top:14px}
+form label:first-of-type{margin-top:10px}
+.card form{margin-top:0}
