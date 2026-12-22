@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     id: newId("metric"), goalId: goal.id, role,
     name: String(m.name), unit: String(m.unit ?? ""),
     start: Number(m.start ?? 0), current: Number(m.current ?? m.start ?? 0),
-    target: Number(m.target ?? 100), logs: [],
+    target: Number.isFinite(Number(m.target)) && m.target !== "" && m.target != null ? Number(m.target) : 0, logs: [],
   });
   if (b.primaryMetric?.name) await insertMetric(mk(b.primaryMetric, "primary"));
   for (const m of b.secondaryMetrics ?? []) if (m?.name) await insertMetric(mk(m, "secondary"));

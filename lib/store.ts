@@ -114,7 +114,7 @@ async function ensureInit() {
     await q`create table if not exists users (id text primary key, email text unique not null, created_at timestamptz default now())`;
     await q`insert into users (id, email) values ('user_admin', ${DEFAULT_USER}) on conflict (email) do nothing`;
     await q`create table if not exists goals (id text primary key, owner text not null, title text not null, why text, parent_id text, status text not null default 'active', created_at timestamptz default now())`;
-    await q`create table if not exists metrics (id text primary key, goal_id text not null, role text not null, name text not null, unit text default '', start_value double precision default 0, current_value double precision default 0, target_value double precision default 100)`;
+    await q`create table if not exists metrics (id text primary key, goal_id text not null, role text not null, name text not null, unit text default '', start_value double precision default 0, current_value double precision default 0, target_value double precision default 0)`;
     await q`create unique index if not exists one_primary_per_goal on metrics (goal_id) where role = 'primary'`;
     await q`create table if not exists metric_logs (id bigserial primary key, metric_id text not null, value double precision not null, note text, at timestamptz default now())`;
     await q`create table if not exists tasks (id text primary key, owner text not null, title text not null, goal_id text, done boolean default false, created_at timestamptz default now())`;

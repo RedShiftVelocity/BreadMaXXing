@@ -16,7 +16,7 @@ export async function POST(req: Request) {
     id: newId("metric"), goalId: b.goalId, role: role as "primary" | "secondary",
     name: String(b.name), unit: String(b.unit ?? ""),
     start: Number(b.start ?? 0), current: Number(b.current ?? b.start ?? 0),
-    target: Number(b.target ?? 100), logs: [], importance: ['low','medium','high'].includes(b.importance) ? b.importance : 'medium',
+    target: Number.isFinite(Number(b.target)) && b.target !== "" && b.target != null ? Number(b.target) : 0, logs: [], importance: ['low','medium','high'].includes(b.importance) ? b.importance : 'medium',
   };
   await insertMetric(metric);
   return ok({ ...metric, progress: progress(metric) }, 201);
