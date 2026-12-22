@@ -15,7 +15,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Link2 } from "lucide-react";
+import { Link2, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 // Contextual linking: small link button at top-left of an entity; opens inline picker.
 function LinkControl({ fromType, fromId, goals, onDone }: {
@@ -104,6 +106,8 @@ export default function GoalPage() {
   const [sec, setSec] = useState({ name: "", unit: "", target: "" });
   const [taskTitle, setTaskTitle] = useState("");
   const [subTitle, setSubTitle] = useState("");
+  const [addKind, setAddKind] = useState<null | "subgoal" | "task" | "metric">(null);
+  const [confirmAction, setConfirmAction] = useState<null | "done" | "delete" | "edit-save">(null);
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
   const [link, setLink] = useState({ toId: "", type: "related-to" });
   const [editing, setEditing] = useState(false);
@@ -179,6 +183,21 @@ export default function GoalPage() {
         <div className="flex items-start gap-2.5">
           <span className="pt-1.5"><LinkControl fromType="goal" fromId={goal.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} /></span>
           <h1>{goal.title}</h1>
+          <span className="pt-1.5">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Add" title="Add"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-input bg-white text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900">
+                  <Plus size={14} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onSelect={() => setAddKind("subgoal")}>Add Subgoal</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setAddKind("task")}>Add Task</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setAddKind("metric")}>Add Metric</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </span>
         </div>
         {goal.connections.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-1.5">
@@ -217,18 +236,17 @@ export default function GoalPage() {
 
         <Card className="mt-3.5"><CardContent className="flex flex-col gap-4 pt-5">
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" onClick={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
-              {goal.favorite ? "♥ Favorited" : "♡ Favorite"}
-            </Button>
-            <Button variant="outline" onClick={() => { setEditForm({ title: goal.title, why: goal.why ?? "" }); setEditing(!editing); }}>Edit</Button>
-            <Button variant="outline" onClick={async () => {
-              await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
-              setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done."); load();
-            }}>{goal.status === "done" ? "Reopen" : "Mark done"}</Button>
-            <ConfirmDelete label="Delete" confirmLabel={`Delete "${goal.title}"?`} onConfirm={async () => {
-              await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
-              location.href = "/";
-            }} />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild><Button variant="outline">Actions</Button></DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuItem onSelect={() => { setEditForm({ title: goal.title, why: goal.why ?? "" }); setEditing(!editing); }}>Edit</DropdownMenuItem>
+                <DropdownMenuItem onSelect={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
+                  {goal.favorite ? "Unfavorite" : "Favorite"}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setConfirmAction("done")}>{goal.status === "done" ? "Reopen" : "Mark Done"}</DropdownMenuItem>
+                <DropdownMenuItem className="text-red-600" onSelect={() => setConfirmAction("delete")}>Delete</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
           <Separator />
           <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -320,11 +338,7 @@ export default function GoalPage() {
 
         {editing && (
           <Card className="mt-3.5"><CardContent className="pt-5">
-            <form className="flex flex-col gap-4" onSubmit={async (e) => {
-              e.preventDefault();
-              await patch(`/api/goals/${goal.id}`, { title: editForm.title, why: editForm.why });
-              setEditing(false); setNote("Goal updated."); load();
-            }}>
+            <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); setConfirmAction("edit-save"); }}>
               <div className="flex flex-col gap-1.5">
                 <Label>Goal name</Label>
                 <Input required value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
@@ -383,27 +397,6 @@ export default function GoalPage() {
               </CardContent>
             </Card>
           ))}
-          <Card><CardContent className="pt-5">
-            <form onSubmit={addSecondary} className="flex flex-col gap-4">
-              <CardTitle>Add a secondary metric</CardTitle>
-              <div className="flex flex-col gap-1.5">
-                <Label>Name</Label>
-                <Input required value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Sleep" />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Unit</Label>
-                <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Target (optional — leave empty if the goal sets it)</Label>
-                <Input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
-              </div>
-              <div className="flex flex-col items-start gap-2">
-                <Button type="submit">Add metric</Button>
-                <p className="text-sm text-muted-foreground">Only the primary metric counts toward goal progress.</p>
-              </div>
-            </form>
-          </CardContent></Card>
         </div>
 
         <h2>Tasks</h2>
@@ -419,11 +412,6 @@ export default function GoalPage() {
             ))}
             {goal.tasks.length === 0 && <p className="py-3 text-sm text-muted-foreground">No tasks yet.</p>}
           </div>
-          <Separator className="my-3" />
-          <form onSubmit={addTask} className="flex gap-2">
-            <Input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" />
-            <Button type="submit">Add</Button>
-          </form>
         </CardContent></Card>
 
         <h2>Subgoals</h2>
@@ -436,10 +424,6 @@ export default function GoalPage() {
                 </div>
               ))}</div>
             : <p className="text-sm text-muted-foreground">No subgoals yet.</p>}
-          <form onSubmit={addSubgoal} className="flex gap-2">
-            <Input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" />
-            <Button type="submit">Add subgoal</Button>
-          </form>
         </CardContent></Card>
 
         <h2>Photos &amp; attachments</h2>
@@ -482,6 +466,67 @@ export default function GoalPage() {
             </div>
           </form>
         </CardContent></Card>
+
+        <Dialog open={addKind !== null} onOpenChange={(o) => { if (!o) setAddKind(null); }}>
+          <DialogContent>
+            <DialogTitle>{addKind === "subgoal" ? "Add Subgoal" : addKind === "task" ? "Add Task" : "Add Metric"}</DialogTitle>
+            <DialogDescription>Added under {goal.title}.</DialogDescription>
+            {addKind === "subgoal" && (
+              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addSubgoal(e); setAddKind(null); }}>
+                <div className="flex flex-col gap-1.5"><Label>Subgoal name</Label>
+                  <Input required autoFocus value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" /></div>
+                <Button type="submit">Add subgoal</Button>
+              </form>
+            )}
+            {addKind === "task" && (
+              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addTask(e); setAddKind(null); }}>
+                <div className="flex flex-col gap-1.5"><Label>Task name</Label>
+                  <Input required autoFocus value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" /></div>
+                <Button type="submit">Add task</Button>
+              </form>
+            )}
+            {addKind === "metric" && (
+              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addSecondary(e); setAddKind(null); }}>
+                <div className="flex flex-col gap-1.5"><Label>Name</Label>
+                  <Input required autoFocus value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Weight" /></div>
+                <div className="flex flex-col gap-1.5"><Label>Unit</Label>
+                  <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} /></div>
+                <div className="flex flex-col gap-1.5"><Label>Target (optional — leave empty if the goal sets it)</Label>
+                  <Input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} /></div>
+                <Button type="submit">Add metric</Button>
+              </form>
+            )}
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={confirmAction !== null} onOpenChange={(o) => { if (!o) setConfirmAction(null); }}>
+          <DialogContent>
+            <DialogTitle>
+              {confirmAction === "delete" ? `Delete "${goal.title}"?` :
+               confirmAction === "done" ? (goal.status === "done" ? `Reopen "${goal.title}"?` : `Mark "${goal.title}" done?`) :
+               `Save changes to "${goal.title}"?`}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmAction === "delete" ? "This deletes the goal and everything under it. This cannot be undone." :
+               confirmAction === "done" ? "You can change this later from Actions." : "The goal name and why will be updated."}
+            </DialogDescription>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setConfirmAction(null)}>Cancel</Button>
+              <Button variant={confirmAction === "delete" ? "destructive" : "default"} onClick={async () => {
+                if (confirmAction === "delete") { await fetch(`/api/goals/${goal.id}`, { method: "DELETE" }); location.href = "/"; return; }
+                if (confirmAction === "done") {
+                  await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
+                  setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done.");
+                }
+                if (confirmAction === "edit-save") {
+                  await patch(`/api/goals/${goal.id}`, { title: editForm.title, why: editForm.why });
+                  setEditing(false); setNote("Goal updated.");
+                }
+                setConfirmAction(null); load();
+              }}>{confirmAction === "delete" ? "Yes, delete" : "Confirm"}</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <footer><p>BreadMaXXing</p></footer>
       </main>
