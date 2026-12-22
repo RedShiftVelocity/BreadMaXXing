@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Link2, Plus } from "lucide-react";
+import { Link2, Plus, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
@@ -108,6 +108,7 @@ export default function GoalPage() {
   const [subTitle, setSubTitle] = useState("");
   const [addKind, setAddKind] = useState<null | "subgoal" | "task" | "metric">(null);
   const [confirmAction, setConfirmAction] = useState<null | "done" | "delete" | "edit-save">(null);
+  const [editField, setEditField] = useState<string | null>(null);
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
   const [link, setLink] = useState({ toId: "", type: "related-to" });
   const [editing, setEditing] = useState(false);
@@ -214,24 +215,9 @@ export default function GoalPage() {
         {note && <p className="mb-4"><Badge>{note}</Badge></p>}
         <div className="flex flex-wrap items-center gap-2.5">
           {goal.checkinDue && <Badge>Check-in due</Badge>}
-          <Label>Check in</Label>
-          <Select
-            value={goal.checkinCadence || "__whenever"}
-            onValueChange={async (v) => {
-              const cadence = v === "__whenever" ? null : v;
-              await fetch(`/api/goals/${goal.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ checkinCadence: cadence }) });
-              setNote(cadence ? `Check-ins set to ${cadence}.` : "Check-ins off for this goal.");
-              load();
-            }}
-          >
-            <SelectTrigger className="w-[160px]" aria-label="Check-in cadence"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__whenever">whenever</SelectItem>
-              <SelectItem value="daily">daily</SelectItem>
-              <SelectItem value="weekly">weekly</SelectItem>
-              <SelectItem value="monthly">monthly</SelectItem>
-            </SelectContent>
-          </Select>
+          <span className="text-sm text-muted-foreground">Check in: <span className="font-medium text-neutral-900">{goal.checkinCadence || "whenever"}</span></span>
+          <button type="button" aria-label="Edit check-in cadence" title="Edit check-in cadence" onClick={() => setEditField("cadence")}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"><Pencil size={13} /></button>
         </div>
 
         <Card className="mt-3.5"><CardContent className="flex flex-col gap-4 pt-5">
@@ -249,7 +235,39 @@ export default function GoalPage() {
             </DropdownMenu>
           </div>
           <Separator />
-          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {([
+              ["Life area", goal.area || "—", "area"],
+              ["Importance", (goal.importance || "medium").replace(/^./, (c) => c.toUpperCase()), "importance"],
+              ["Deadline", goal.deadline || "—", "deadline"],
+              ["Color", goal.color || "—", "color"],
+              ["Applies for years", [goal.perpetual ? "Perpetual" : null, ...(goal.years ?? []).map(String)].filter(Boolean).join(", ") || "—", "years"],
+              ["Goal target", goal.targetValue != null ? `${(goal.targetDirection || "at-or-below") === "at-or-below" ? "≤" : "≥"} ${goal.targetValue}${metrics.find((m) => m.id === goal.targetMetricId) ? ` (${metrics.find((m) => m.id === goal.targetMetricId)!.name})` : ""}` : "—", "target"],
+              ["Tags", (goal.tags ?? []).join(", ") || "—", "tags"],
+            ] as [string, string, string][]).map(([label, value, field]) => (
+              <div key={field} className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-2">
+                <div className="flex items-baseline gap-3">
+                  <dt className="w-36 shrink-0 text-sm text-muted-foreground">{label}</dt>
+                  <dd className="flex items-center gap-2 text-sm font-medium">
+                    {field === "color" && goal.color && <span aria-hidden className="h-3.5 w-3.5 rounded-full border border-neutral-300" style={{ background: goal.color }} />}
+                    {value}
+                  </dd>
+                </div>
+                <button type="button" aria-label={`Edit ${label}`} title={`Edit ${label}`} onClick={() => setEditField(field)}
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
+                  <Pencil size={13} />
+                </button>
+              </div>
+            ))}
+          </dl>
+        </CardContent></Card>
+
+        <Dialog open={editField !== null} onOpenChange={(o) => { if (!o) setEditField(null); }}>
+          <DialogContent>
+            <DialogTitle>Edit {editField === "area" ? "Life area" : editField === "years" ? "Applies for years" : editField === "target" ? "Goal target" : editField ? editField[0].toUpperCase() + editField.slice(1) : ""}</DialogTitle>
+            <DialogDescription>Changes save as you pick.</DialogDescription>
+            <div className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label>Life area</Label>
               <Select value={goal.area || "__none"} onValueChange={async (v) => { await patch(`/api/goals/${goal.id}`, { area: v === "__none" ? null : v }); load(); }}>
@@ -334,7 +352,28 @@ export default function GoalPage() {
                 onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
             </div>
           </div>
-        </CardContent></Card>
+            </div>
+            {editField === "cadence" && (
+              <div className="mt-4 flex flex-col gap-1.5">
+                <Label>Check in</Label>
+                <Select value={goal.checkinCadence || "__whenever"} onValueChange={async (v) => {
+                  const cadence = v === "__whenever" ? null : v;
+                  await patch(`/api/goals/${goal.id}`, { checkinCadence: cadence });
+                  setNote(cadence ? `Check-ins set to ${cadence}.` : "Check-ins off for this goal."); load();
+                }}>
+                  <SelectTrigger aria-label="Check-in cadence"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__whenever">whenever</SelectItem>
+                    <SelectItem value="daily">daily</SelectItem>
+                    <SelectItem value="weekly">weekly</SelectItem>
+                    <SelectItem value="monthly">monthly</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div className="mt-4 flex justify-end"><Button onClick={() => setEditField(null)}>Done</Button></div>
+          </DialogContent>
+        </Dialog>
 
         {editing && (
           <Card className="mt-3.5"><CardContent className="pt-5">
