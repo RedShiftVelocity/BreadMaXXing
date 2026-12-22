@@ -1,9 +1,10 @@
 "use client";
-// Importance picker built on @ui-sdk (vercel-labs/ui) Select behavior.
+// Importance picker built on shadcn/ui Select.
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@ui-sdk/react/select";
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 
 export type Importance = "low" | "medium" | "high";
 export const importanceLabel = (i?: string | null) =>
@@ -16,28 +17,30 @@ export function ImportanceBadge({ value }: { value?: string | null }) {
 }
 
 export function ImportanceSelect({
-  value, onChange, label = "Importance",
+  value, onChange, label = "Importance", fullWidth = false,
 }: {
   value?: string | null;
   onChange: (v: Importance) => void;
   label?: string;
+  fullWidth?: boolean;
 }) {
+  const select = (
+    <Select value={value ?? "medium"} onValueChange={(v) => onChange(v as Importance)}>
+      <SelectTrigger className={fullWidth ? "w-full" : "w-[130px]"} aria-label={label || "Importance"}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="low">Low</SelectItem>
+        <SelectItem value="medium">Medium</SelectItem>
+        <SelectItem value="high">High</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+  if (!label) return select;
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-      <span className="small" style={{ fontWeight: 500, color: "#444" }}>{label}</span>
-      <Select
-        value={value ?? "medium"}
-        onValueChange={(v) => { if (v) onChange(v as Importance); }}
-      >
-        <SelectTrigger className="imp-trigger" aria-label={label}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent className="imp-content">
-          <SelectItem value="low">Low</SelectItem>
-          <SelectItem value="medium">Medium</SelectItem>
-          <SelectItem value="high">High</SelectItem>
-        </SelectContent>
-      </Select>
-    </span>
+    <div className="flex flex-col gap-1.5">
+      <Label>{label}</Label>
+      {select}
+    </div>
   );
 }

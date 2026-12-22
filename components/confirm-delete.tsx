@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 
 // Two-step in-page delete confirmation. Replaces window.confirm(), which
 // automated browsers auto-dismiss (so Delete silently did nothing) and which
@@ -16,14 +17,14 @@ export function ConfirmDelete({
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" className="ghost" onClick={() => setAsking(true)}>
+      <Button type="button" variant="outline" onClick={() => setAsking(true)}>
         {label}
-      </button>
+      </Button>
     );
   }
   return (
-    <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-      <button
+    <span className="inline-flex items-center gap-2">
+      <Button
         type="button"
         onClick={async () => {
           setAsking(false);
@@ -31,10 +32,10 @@ export function ConfirmDelete({
         }}
       >
         {confirmLabel}
-      </button>
-      <button type="button" className="ghost" onClick={() => setAsking(false)}>
+      </Button>
+      <Button type="button" variant="outline" onClick={() => setAsking(false)}>
         Cancel
-      </button>
+      </Button>
     </span>
   );
 }

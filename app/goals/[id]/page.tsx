@@ -3,8 +3,18 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
 import { UnitSelect } from "@/components/unit-select";
-import { Sidebar } from "@/components/sidebar";
+import { Sidebar, NAV, type View } from "@/components/sidebar";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
 type Goal = {
@@ -65,7 +75,7 @@ export default function GoalPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (!goal) return <main className="wrap"><p className="small">Loading goal… <a href="/#goals">Back to goals</a></p></main>;
+  if (!goal) return <main className="wrap"><p className="text-sm text-muted-foreground">Loading goal… <a href="/#goals">Back to goals</a></p></main>;
 
   const metrics = [goal.primaryMetric, ...goal.secondaryMetrics].filter(Boolean) as Metric[];
 
@@ -120,204 +130,269 @@ export default function GoalPage() {
   return (
     <div className="shell">
       <Sidebar active="goals" />
-    <main className="content">
-      <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
-      <h1>{goal.title}</h1>
-      {goal.why && <p className="sub">{goal.why}</p>}
-      {note && <p className="badge gold">{note}</p>}
-      <p>
-        {goal.checkinDue && <span className="badge gold">Check-in due</span>}{" "}
-        <label style={{ display: "inline" }}>Check in </label>
-        <select value={goal.checkinCadence ?? ""} style={{ width: "auto", display: "inline-block" }}
-          onChange={async (e) => {
-            await fetch(`/api/goals/${goal.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ checkinCadence: e.target.value || null }) });
-            setNote(e.target.value ? `Check-ins set to ${e.target.value}.` : "Check-ins off for this goal.");
-            load();
-          }}>
-          <option value="">whenever</option>
-          <option value="daily">daily</option>
-          <option value="weekly">weekly</option>
-          <option value="monthly">monthly</option>
-        </select>
-      </p>
-
-      <div className="card" style={{ marginTop: 14 }}>
-        <div className="actionbar">
-          <button className="ghost" onClick={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
-            {goal.favorite ? "♥ Favorited" : "♡ Favorite"}
-          </button>
-          <button className="ghost" onClick={() => { setEditForm({ title: goal.title, why: goal.why ?? "" }); setEditing(!editing); }}>Edit</button>
-          <button className="ghost" onClick={async () => {
-            await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
-            setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done."); load();
-          }}>{goal.status === "done" ? "Reopen" : "Mark done"}</button>
-          <ConfirmDelete label="Delete" confirmLabel={`Delete "${goal.title}"?`} onConfirm={async () => {
-            await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
-            location.href = "/";
-          }} />
+      <main className="content">
+        <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
+        <h1>{goal.title}</h1>
+        {goal.why && <p className="sub">{goal.why}</p>}
+        {note && <p className="mb-4"><Badge>{note}</Badge></p>}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {goal.checkinDue && <Badge>Check-in due</Badge>}
+          <Label>Check in</Label>
+          <Select
+            value={goal.checkinCadence || "__whenever"}
+            onValueChange={async (v) => {
+              const cadence = v === "__whenever" ? null : v;
+              await fetch(`/api/goals/${goal.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ checkinCadence: cadence }) });
+              setNote(cadence ? `Check-ins set to ${cadence}.` : "Check-ins off for this goal.");
+              load();
+            }}
+          >
+            <SelectTrigger className="w-[160px]" aria-label="Check-in cadence"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__whenever">whenever</SelectItem>
+              <SelectItem value="daily">daily</SelectItem>
+              <SelectItem value="weekly">weekly</SelectItem>
+              <SelectItem value="monthly">monthly</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
-        <div className="fieldgrid">
-          <span className="field"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Life area</span>
-          <select value={goal.area ?? ""} style={{ width: "auto" }} onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { area: e.target.value || null }); load(); }}>
-            <option value="">Life area…</option>
-            {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
-          </select></span>
-          <ImportanceSelect value={goal.importance} onChange={async (v) => { await patch(`/api/goals/${goal.id}`, { importance: v }); setNote(`Importance set to ${v}.`); load(); }} />
-          <span className="field"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Deadline</span>
-          <input type="date" value={goal.deadline ?? ""}
-            onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} /></span>
-          <span className="field field-wide"><span className="small" style={{ fontWeight: 500, color: "#444" }}>Tags</span>
-          <input className="tagsinput" placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")}
-            onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} /></span>
-        </div>
-      </div>
 
-      {editing && (
-        <form className="card" style={{ marginTop: 14 }} onSubmit={async (e) => {
-          e.preventDefault();
-          await patch(`/api/goals/${goal.id}`, { title: editForm.title, why: editForm.why });
-          setEditing(false); setNote("Goal updated."); load();
-        }}>
-          <label>Goal name</label>
-          <input required value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
-          <label>Why it matters</label>
-          <input value={editForm.why} onChange={(e) => setEditForm({ ...editForm, why: e.target.value })} />
-          <p style={{ display: "flex", gap: 8 }}>
-            <button type="submit">Save</button>
-            <button type="button" className="ghost" onClick={() => setEditing(false)}>Cancel</button>
-          </p>
-        </form>
-      )}
-
-      <h2>Metrics</h2>
-      <div className="grid">
-        {metrics.map((m, i) => (
-          <article className="card" key={m.id}>
-            <div className="metric">
-              <div className="row">
-                <span className="name">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span>
-                <span className="val">{m.current} / {m.target} {m.unit}</span>
-              </div>
-              <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
-              <span className="small">{m.progress}% complete · started at {m.start}</span>
-            </div>
-            <Spark m={m} />
-            <p className="small" style={{ margin: "2px 0" }}>Trend — dashed line is the target ({m.target} {m.unit})</p>
-            {m.logs.slice(-3).map((l, j) => (
-              <p className="small" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
-            ))}
-            <label>Log a new value</label>
-            <div style={{ display: "flex", gap: 8 }}>
-              <input type="number" step="any" value={logVals[m.id] ?? ""}
-                onChange={(e) => setLogVals({ ...logVals, [m.id]: e.target.value })} placeholder={String(m.current)} />
-              <button onClick={() => logMetric(m)}>Log it</button>
-            </div>
-            <p style={{ display: "flex", gap: 8 }}>
-              {!(i === 0 && goal.primaryMetric) && (
-                <button className="ghost" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the primary metric.`); load(); }}>Make primary</button>
-              )}
-              <ImportanceSelect value={m.importance} label="" onChange={async (v) => { await patch("/api/metrics", { id: m.id, importance: v }); load(); }} />
-              <ConfirmDelete label="Delete metric" confirmLabel={`Delete "${m.name}"?`} onConfirm={async () => {
-                await fetch(`/api/metrics?id=${m.id}`, { method: "DELETE" }); load();
-              }} />
-            </p>
-          </article>
-        ))}
-        <form className="card" onSubmit={addSecondary}>
-          <h3>Add a secondary metric</h3>
-          <label>Name</label>
-          <input required value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Sleep" />
-          <label>Unit</label>
-          <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} />
-          <label>Target</label>
-          <input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
-          <p><button type="submit">Add metric</button></p>
-          <p className="small">Only the primary metric counts toward goal progress.</p>
-        </form>
-      </div>
-
-      <h2>Tasks</h2>
-      <div className="card">
-        {goal.tasks.map((t) => (
-          <label className={`task ${t.done ? "done" : ""}`} key={t.id}>
-            <input type="checkbox" checked={t.done} style={{ width: "auto" }} onChange={(e) => toggleTask(t.id, e.target.checked)} />
-            <span style={{ flex: 1 }}>{t.title}</span>
-            <ImportanceSelect value={t.importance} label="" onChange={async (v) => { await patch("/api/tasks", { id: t.id, importance: v }); load(); }} />
-            <button className="ghost" type="button" aria-label="Delete task" style={{ minHeight: 32, padding: "2px 12px" }} onClick={async (e) => { e.preventDefault(); await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</button>
-          </label>
-        ))}
-        {goal.tasks.length === 0 && <p className="small">No tasks yet.</p>}
-        <form onSubmit={addTask} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" />
-          <button type="submit">Add</button>
-        </form>
-      </div>
-
-      <h2>Subgoals</h2>
-      <div className="card">
-        {goal.subgoals.map((s) => <p key={s.id} style={{ margin: "6px 0" }}><a className="badge" href={`/goals/${s.id}`}>↳ {s.title}</a></p>)}
-        {goal.subgoals.length === 0 && <p className="small">No subgoals yet.</p>}
-        <form onSubmit={addSubgoal} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-          <input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" />
-          <button type="submit">Add subgoal</button>
-        </form>
-      </div>
-
-      <h2>Photos &amp; attachments</h2>
-      <div className="card">
-        <div className="grid">
-          {goal.attachments.map((a) => (
-            <div key={a.id}>
-            <a href={a.url} target="_blank" rel="noreferrer">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={a.url} alt={a.name} style={{ width: "100%", borderRadius: 14 }} />
-              <span className="small">{a.name}</span>
-            </a>
-            <button className="ghost" onClick={async () => { await fetch(`/api/attachments?id=${a.id}`, { method: "DELETE" }); load(); }}>Remove</button>
-            </div>
-          ))}
-        </div>
-        {goal.attachments.length === 0 && <p className="small">No attachments yet.</p>}
-        <label>Attach a photo or file (25 MB max)</label>
-        <input type="file" onChange={attach} />
-      </div>
-
-      <h2>Linked goals</h2>
-      <div className="card">
-        {goal.connections.map((c) => (
-          <p key={c.id}><span className="badge">{c.type}</span> {c.fromLabel} → {c.toLabel}{c.note ? <span className="small"> · {c.note}</span> : null}</p>
-        ))}
-        {goal.connections.length === 0 && <p className="small">No linked goals yet.</p>}
-        <form onSubmit={addLink}>
-          <label>Link this goal to another</label>
-          <div className="actionbar">
-            <select value={link.toId} onChange={(e) => setLink({ ...link, toId: e.target.value })} style={{ flex: 2 }}>
-              <option value="">Choose a goal…</option>
-              {allGoals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-            </select>
-            <select value={link.type} onChange={(e) => setLink({ ...link, type: e.target.value })} style={{ flex: 1 }}>
-              <option value="related-to">related to</option>
-              <option value="depends-on">depends on</option>
-              <option value="blocks">blocks</option>
-              <option value="contributes-to">contributes to</option>
-            </select>
-            <button type="submit">Link goals</button>
+        <Card className="mt-3.5"><CardContent className="flex flex-col gap-4 pt-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={async () => { await patch(`/api/goals/${goal.id}`, { favorite: !goal.favorite }); load(); }}>
+              {goal.favorite ? "♥ Favorited" : "♡ Favorite"}
+            </Button>
+            <Button variant="outline" onClick={() => { setEditForm({ title: goal.title, why: goal.why ?? "" }); setEditing(!editing); }}>Edit</Button>
+            <Button variant="outline" onClick={async () => {
+              await patch(`/api/goals/${goal.id}`, { status: goal.status === "done" ? "active" : "done" });
+              setNote(goal.status === "done" ? "Goal reopened." : "Goal marked done."); load();
+            }}>{goal.status === "done" ? "Reopen" : "Mark done"}</Button>
+            <ConfirmDelete label="Delete" confirmLabel={`Delete "${goal.title}"?`} onConfirm={async () => {
+              await fetch(`/api/goals/${goal.id}`, { method: "DELETE" });
+              location.href = "/";
+            }} />
           </div>
-        </form>
-      </div>
+          <Separator />
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="flex flex-col gap-1.5">
+              <Label>Life area</Label>
+              <Select value={goal.area || "__none"} onValueChange={async (v) => { await patch(`/api/goals/${goal.id}`, { area: v === "__none" ? null : v }); load(); }}>
+                <SelectTrigger aria-label="Life area"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">Life area…</SelectItem>
+                  {AREAS.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <ImportanceSelect fullWidth value={goal.importance} onChange={async (v) => { await patch(`/api/goals/${goal.id}`, { importance: v }); setNote(`Importance set to ${v}.`); load(); }} />
+            <div className="flex flex-col gap-1.5">
+              <Label>Deadline</Label>
+              <Input type="date" value={goal.deadline ?? ""}
+                onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Tags</Label>
+              <Input placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")}
+                onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
+            </div>
+          </div>
+        </CardContent></Card>
 
-      <h2>Check-ins</h2>
-      <form className="card" onSubmit={addCheckin}>
-        <label>What did you work on?</label>
-        <input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
-        <label>What happened? Progress, problems, notes</label>
-        <textarea rows={3} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
-        <p><button type="submit">Save check-in</button></p>
-        <p className="small">Short updates are fine.</p>
-      </form>
+        {editing && (
+          <Card className="mt-3.5"><CardContent className="pt-5">
+            <form className="flex flex-col gap-4" onSubmit={async (e) => {
+              e.preventDefault();
+              await patch(`/api/goals/${goal.id}`, { title: editForm.title, why: editForm.why });
+              setEditing(false); setNote("Goal updated."); load();
+            }}>
+              <div className="flex flex-col gap-1.5">
+                <Label>Goal name</Label>
+                <Input required value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Why it matters</Label>
+                <Input value={editForm.why} onChange={(e) => setEditForm({ ...editForm, why: e.target.value })} />
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit">Save</Button>
+                <Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+              </div>
+            </form>
+          </CardContent></Card>
+        )}
 
-      <footer><p>BreadMaXXing</p></footer>
-    </main>
+        <h2>Metrics</h2>
+        <div className="grid">
+          {metrics.map((m, i) => (
+            <Card key={m.id} className="flex flex-col">
+              <CardContent className="flex flex-1 flex-col gap-3 pt-5">
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between gap-2.5">
+                    <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span>
+                    <span className="whitespace-nowrap text-sm text-muted-foreground">{m.current} / {m.target} {m.unit}</span>
+                  </div>
+                  <Progress value={m.progress} />
+                  <span className="text-sm text-muted-foreground">{m.progress}% complete · started at {m.start}</span>
+                </div>
+                <Spark m={m} />
+                <p className="text-sm text-muted-foreground">Trend — dashed line is the target ({m.target} {m.unit})</p>
+                {m.logs.slice(-3).map((l, j) => (
+                  <p className="text-sm text-muted-foreground" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
+                ))}
+                <div className="mt-auto flex flex-col gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Log a new value</Label>
+                    <div className="flex gap-2">
+                      <Input type="number" step="any" value={logVals[m.id] ?? ""}
+                        onChange={(e) => setLogVals({ ...logVals, [m.id]: e.target.value })} placeholder={String(m.current)} />
+                      <Button onClick={() => logMetric(m)}>Log it</Button>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!(i === 0 && goal.primaryMetric) && (
+                      <Button variant="outline" size="sm" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the primary metric.`); load(); }}>Make primary</Button>
+                    )}
+                    <ImportanceSelect value={m.importance} label="" onChange={async (v) => { await patch("/api/metrics", { id: m.id, importance: v }); load(); }} />
+                    <ConfirmDelete label="Delete metric" confirmLabel={`Delete "${m.name}"?`} onConfirm={async () => {
+                      await fetch(`/api/metrics?id=${m.id}`, { method: "DELETE" }); load();
+                    }} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+          <Card><CardContent className="pt-5">
+            <form onSubmit={addSecondary} className="flex flex-col gap-4">
+              <CardTitle>Add a secondary metric</CardTitle>
+              <div className="flex flex-col gap-1.5">
+                <Label>Name</Label>
+                <Input required value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Sleep" />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Unit</Label>
+                <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Target</Label>
+                <Input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
+              </div>
+              <div className="flex flex-col items-start gap-2">
+                <Button type="submit">Add metric</Button>
+                <p className="text-sm text-muted-foreground">Only the primary metric counts toward goal progress.</p>
+              </div>
+            </form>
+          </CardContent></Card>
+        </div>
+
+        <h2>Tasks</h2>
+        <Card><CardContent className="pt-2">
+          <div className="divide-y">
+            {goal.tasks.map((t) => (
+              <div key={t.id} className="flex min-h-11 items-center gap-2.5 py-2">
+                <Checkbox checked={t.done} onCheckedChange={(c) => toggleTask(t.id, c === true)} aria-label={`Mark ${t.title} done`} />
+                <span className={`flex-1 ${t.done ? "text-muted-foreground line-through" : ""}`}>{t.title}</span>
+                <ImportanceSelect value={t.importance} label="" onChange={async (v) => { await patch("/api/tasks", { id: t.id, importance: v }); load(); }} />
+                <Button variant="ghost" size="icon" type="button" aria-label="Delete task" onClick={async () => { await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }}>✕</Button>
+              </div>
+            ))}
+            {goal.tasks.length === 0 && <p className="py-3 text-sm text-muted-foreground">No tasks yet.</p>}
+          </div>
+          <Separator className="my-3" />
+          <form onSubmit={addTask} className="flex gap-2">
+            <Input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" />
+            <Button type="submit">Add</Button>
+          </form>
+        </CardContent></Card>
+
+        <h2>Subgoals</h2>
+        <Card><CardContent className="flex flex-col gap-3 pt-5">
+          {goal.subgoals.length > 0
+            ? <div className="flex flex-wrap gap-1.5">{goal.subgoals.map((s) => (
+                <Badge variant="outline" key={s.id}><a href={`/goals/${s.id}`} className="text-inherit no-underline">↳ {s.title}</a></Badge>
+              ))}</div>
+            : <p className="text-sm text-muted-foreground">No subgoals yet.</p>}
+          <form onSubmit={addSubgoal} className="flex gap-2">
+            <Input required value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" />
+            <Button type="submit">Add subgoal</Button>
+          </form>
+        </CardContent></Card>
+
+        <h2>Photos &amp; attachments</h2>
+        <Card><CardContent className="flex flex-col gap-4 pt-5">
+          {goal.attachments.length > 0 ? (
+            <div className="grid">
+              {goal.attachments.map((a) => (
+                <div key={a.id} className="flex flex-col items-start gap-2">
+                  <a href={a.url} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={a.url} alt={a.name} className="w-full rounded-md" />
+                    <span className="text-sm text-muted-foreground">{a.name}</span>
+                  </a>
+                  <Button variant="outline" size="sm" onClick={async () => { await fetch(`/api/attachments?id=${a.id}`, { method: "DELETE" }); load(); }}>Remove</Button>
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-sm text-muted-foreground">No attachments yet.</p>}
+          <div className="flex w-full max-w-sm flex-col gap-1.5">
+            <Label>Attach a photo or file (25 MB max)</Label>
+            <Input type="file" onChange={attach} />
+          </div>
+        </CardContent></Card>
+
+        <h2>Linked goals</h2>
+        <Card><CardContent className="flex flex-col gap-4 pt-5">
+          {goal.connections.length > 0
+            ? goal.connections.map((c) => (
+                <p key={c.id} className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{c.type}</Badge> {c.fromLabel} → {c.toLabel}
+                  {c.note ? <span className="text-sm text-muted-foreground">· {c.note}</span> : null}
+                </p>
+              ))
+            : <p className="text-sm text-muted-foreground">No linked goals yet.</p>}
+          <form onSubmit={addLink} className="flex flex-col gap-1.5">
+            <Label>Link this goal to another</Label>
+            <div className="flex flex-wrap gap-2">
+              <Select value={link.toId || "__choose"} onValueChange={(v) => setLink({ ...link, toId: v === "__choose" ? "" : v })}>
+                <SelectTrigger className="min-w-[200px] flex-[2]" aria-label="Goal to link"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__choose">Choose a goal…</SelectItem>
+                  {allGoals.map((g) => <SelectItem key={g.id} value={g.id}>{g.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={link.type} onValueChange={(v) => setLink({ ...link, type: v })}>
+                <SelectTrigger className="min-w-[150px] flex-1" aria-label="Link type"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="related-to">related to</SelectItem>
+                  <SelectItem value="depends-on">depends on</SelectItem>
+                  <SelectItem value="blocks">blocks</SelectItem>
+                  <SelectItem value="contributes-to">contributes to</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button type="submit">Link goals</Button>
+            </div>
+          </form>
+        </CardContent></Card>
+
+        <h2>Check-ins</h2>
+        <Card><CardContent className="pt-5">
+          <form onSubmit={addCheckin} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Label>What did you work on?</Label>
+              <Input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>What happened? Progress, problems, notes</Label>
+              <Textarea rows={3} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
+            </div>
+            <div className="flex flex-col items-start gap-2">
+              <Button type="submit">Save check-in</Button>
+              <p className="text-sm text-muted-foreground">Short updates are fine.</p>
+            </div>
+          </form>
+        </CardContent></Card>
+
+        <footer><p>BreadMaXXing</p></footer>
+      </main>
     </div>
   );
 }
