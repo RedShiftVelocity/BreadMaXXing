@@ -3,6 +3,7 @@
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@ui-sdk/react/select";
+import { Badge } from "@/components/ui/badge";
 
 export type Importance = "low" | "medium" | "high";
 export const importanceLabel = (i?: string | null) =>
@@ -10,13 +11,7 @@ export const importanceLabel = (i?: string | null) =>
 
 export function ImportanceBadge({ value }: { value?: string | null }) {
   const v = value ?? "medium";
-  const style: React.CSSProperties =
-    v === "high"
-      ? { background: "#171717", color: "#fff", borderColor: "#171717" }
-      : v === "low"
-        ? { color: "#888" }
-        : {};
-  return <span className="badge" style={style}>{importanceLabel(v)}</span>;
+  return <Badge variant={v === "high" ? "default" : v === "low" ? "secondary" : "outline"}>{importanceLabel(v)}</Badge>;
 }
 
 export function ImportanceSelect({
