@@ -304,29 +304,13 @@ export function checkinDue(s: Snapshot, goal: Goal): boolean {
 
 // ---------- views ----------
 export function goalView(s: Snapshot, goal: Goal) {
-  // Metrics are independent: attached to a goal/subgoal/task via relations
-  // (type attached-to), or created under a goal (goalId). A goal also shows
-  // metrics from its subgoals, labeled with the subgoal they belong to.
-  const subgoals = s.goals.filter((x) => x.parentId === goal.id);
-  const attachedIds = (entityId: string) => new Set(
-    s.relations.filter((r) => r.type === "attached-to" && r.toId === entityId).map((r) => r.fromId));
-  const ownAttached = attachedIds(goal.id);
-  const seen = new Set<string>();
-  const metrics: (Metric & { via?: string })[] = [];
-  for (const m of s.metrics) {
-    if ((m.goalId === goal.id || ownAttached.has(m.id)) && !seen.has(m.id)) {
-      seen.add(m.id); metrics.push(m);
-    }
-  }
-  for (const sub of subgoals) {
-    const subAttached = attachedIds(sub.id);
-    for (const m of s.metrics) {
-      if ((m.goalId === sub.id || subAttached.has(m.id)) && !seen.has(m.id)) {
-        seen.add(m.id); metrics.push({ ...m, via: sub.title });
-      }
-    }
-  }
-  const primary = metrics.find((m) => m.role === "primary" && !m.via) ?? null;
+  // Metrics are first-class entities under a goal (like subgoals/tasks),
+  // plus any metric attached to this goal/subgoal via relations.
+  const attachedIds = new Set(
+    s.relations.filter((r) => r.type === "attached-to" && r.toId === goal.id).map((r) => r.fromId));
+  const metrics = s.metrics.filter((m) =>
+    m.goalId === goal.id || attachedIds.has(m.id) || m.id === goal.targetMetricId);
+  const primary = metrics.find((m) => m.role === "primary") ?? null;
   return {
     ...goal,
     checkinDue: checkinDue(s, goal),
@@ -477,4 +461,17 @@ export async function setImportance(kind: "task" | "metric" | "habit", id: strin
   const s = await snapshot();
   const list = kind === "task" ? s.tasks : kind === "metric" ? s.metrics : s.habits;
   return list.find((x) => x.id === id) ?? null;
+}
+
+export async function moveMetric(id: string, goalId: string) {
+  if (!usingNeon()) {
+    const m = mem.metrics.find((x) => x.id === id);
+    if (!m) return null;
+    m.goalId = goalId;
+    return m;
+  }
+  const q = sql();
+  await q`update metrics set goal_id=${goalId} where id=${id}`;
+  const s = await snapshot();
+  return s.metrics.find((x) => x.id === id) ?? null;
 }

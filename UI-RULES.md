@@ -41,8 +41,9 @@ Read this before touching UI. Do not make Manish repeat these.
 17. A **metric has no goal/target of its own**. When you attach a metric to a
     goal/subgoal/task, you provide the number there. Completion = metric
     reaches the number set on the attachment/goal.
-18. Metrics are independent; attachable to goal, subgoal, or task.
-    Parent goal shows subgoal metrics labeled "via <subgoal>".
+18. Metrics are first-class entities under a goal, like subgoals and tasks.
+    A metric is not a child of a subgoal. A subgoal carries objective
+    numbers for metrics attached to it; the metric lives under the goal.
 19. No subgoal of subgoal in UI.
 20. Goals have color and "Applies for years" (multi-year + Perpetual).
 
