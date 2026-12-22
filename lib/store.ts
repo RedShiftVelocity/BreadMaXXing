@@ -304,13 +304,34 @@ export function checkinDue(s: Snapshot, goal: Goal): boolean {
 
 // ---------- views ----------
 export function goalView(s: Snapshot, goal: Goal) {
-  const metrics = s.metrics.filter((m) => m.goalId === goal.id);
-  const primary = metrics.find((m) => m.role === "primary") ?? null;
+  // Metrics are independent: attached to a goal/subgoal/task via relations
+  // (type attached-to), or created under a goal (goalId). A goal also shows
+  // metrics from its subgoals, labeled with the subgoal they belong to.
+  const subgoals = s.goals.filter((x) => x.parentId === goal.id);
+  const attachedIds = (entityId: string) => new Set(
+    s.relations.filter((r) => r.type === "attached-to" && r.toId === entityId).map((r) => r.fromId));
+  const ownAttached = attachedIds(goal.id);
+  const seen = new Set<string>();
+  const metrics: (Metric & { via?: string })[] = [];
+  for (const m of s.metrics) {
+    if ((m.goalId === goal.id || ownAttached.has(m.id)) && !seen.has(m.id)) {
+      seen.add(m.id); metrics.push(m);
+    }
+  }
+  for (const sub of subgoals) {
+    const subAttached = attachedIds(sub.id);
+    for (const m of s.metrics) {
+      if ((m.goalId === sub.id || subAttached.has(m.id)) && !seen.has(m.id)) {
+        seen.add(m.id); metrics.push({ ...m, via: sub.title });
+      }
+    }
+  }
+  const primary = metrics.find((m) => m.role === "primary" && !m.via) ?? null;
   return {
     ...goal,
     checkinDue: checkinDue(s, goal),
     primaryMetric: primary ? { ...primary, progress: progress(primary) } : null,
-    secondaryMetrics: metrics.filter((m) => m.role === "secondary").map((m) => ({ ...m, progress: progress(m) })),
+    secondaryMetrics: metrics.filter((m) => m !== primary).map((m) => ({ ...m, progress: progress(m) })),
     subgoals: s.goals.filter((x) => x.parentId === goal.id).map((x) => ({ id: x.id, title: x.title, status: x.status })),
     tasks: s.tasks.filter((t) => t.goalId === goal.id),
     attachments: s.attachments.filter((a) => a.entityId === goal.id),
