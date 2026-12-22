@@ -176,7 +176,7 @@ export default function Home() {
           return (
             <div className="flex flex-col gap-1.5" key={metric.id}>
               <div className="flex items-baseline justify-between gap-2.5">
-                <span className="font-semibold">{metric.name} ({metric.id === g.primaryMetric?.id ? "primary" : "secondary"})</span>
+                <span className="font-semibold">{metric.name}</span>
                 <span className="whitespace-nowrap text-sm text-muted-foreground">
                   {objective != null ? `${metric.current} / ${objective} ${metric.unit}` : `${metric.current} ${metric.unit}`}
                 </span>
@@ -433,7 +433,7 @@ export default function Home() {
                 </div>
                 <ImportanceSelect fullWidth value={form.importance} onChange={(v) => setForm({ ...form, importance: v })} />
                 <div className="flex flex-col gap-1.5">
-                  <Label>Primary metric (optional)</Label>
+                  <Label>Metric (optional)</Label>
                   <Input value={form.metricName} onChange={(e) => setForm({ ...form, metricName: e.target.value })} placeholder="e.g. Happy users" />
                 </div>
                 <div className="flex flex-col gap-1.5">
