@@ -106,9 +106,11 @@ export default function GoalPage() {
   const [sec, setSec] = useState({ name: "", unit: "", target: "" });
   const [taskTitle, setTaskTitle] = useState("");
   const [subTitle, setSubTitle] = useState("");
-  const [addKind, setAddKind] = useState<null | "subgoal" | "task" | "metric">(null);
+  const [addKind, setAddKind] = useState<null | "subgoal" | "task" | "metric" | "checkin">(null);
   const [confirmAction, setConfirmAction] = useState<null | "done" | "delete" | "edit-save">(null);
   const [editField, setEditField] = useState<string | null>(null);
+  const [logMetricId, setLogMetricId] = useState<string | null>(null);
+  const [metricConfirm, setMetricConfirm] = useState<null | { kind: string; id: string; name: string }>(null);
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
   const [link, setLink] = useState({ toId: "", type: "related-to" });
   const [editing, setEditing] = useState(false);
@@ -137,7 +139,10 @@ export default function GoalPage() {
   }
   async function addSecondary(e: React.FormEvent) {
     e.preventDefault();
-    await post("/api/metrics", { goalId: goal!.id, role: "secondary", name: sec.name, unit: sec.unit, start: 0, current: 0, target: sec.target === "" ? 0 : Number(sec.target) });
+    const created = await (await post("/api/metrics", { goalId: goal!.id, role: "secondary", name: sec.name, unit: sec.unit, start: 0, current: 0, target: 0 })).json().catch(() => null);
+    if (sec.target !== "" && created?.id) {
+      await patch(`/api/goals/${goal!.id}`, { targetMetricId: created.id, targetValue: Number(sec.target), targetDirection: goal!.targetDirection || "at-or-below" });
+    }
     setSec({ name: "", unit: "", target: "" }); setNote("Secondary metric added."); load();
   }
   async function addTask(e: React.FormEvent) {
@@ -196,6 +201,7 @@ export default function GoalPage() {
                 {!goal.parentId && <DropdownMenuItem onSelect={() => setAddKind("subgoal")}>Add Subgoal</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => setAddKind("task")}>Add Task</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setAddKind("metric")}>Add Metric</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setAddKind("checkin")}>Add Check-in</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </span>
@@ -404,34 +410,26 @@ export default function GoalPage() {
                     <span className="flex items-center gap-2">
                       <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
                       <span className="font-semibold">{m.name} {m.via ? `(via ${m.via})` : i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
-                    <span className="whitespace-nowrap text-sm text-muted-foreground">{m.target ? `${m.current} / ${m.target} ${m.unit}` : `${m.current} ${m.unit}`}</span>
+                    <span className="whitespace-nowrap text-sm text-muted-foreground">{m.logs.length ? `${m.current} ${m.unit}` : "no value yet"}</span>
                   </div>
                   <Progress value={m.progress} />
-                  <span className="text-sm text-muted-foreground">{m.progress}% complete · started at {m.start}</span>
+                  {m.target ? <span className="text-sm text-muted-foreground">{m.progress}% complete</span> : null}
                 </div>
                 <Spark m={m} />
-                <p className="text-sm text-muted-foreground">Trend — dashed line is the target ({m.target} {m.unit})</p>
+                {m.logs.length > 0 && <p className="text-sm text-muted-foreground">Trend</p>}
                 {m.logs.slice(-3).map((l, j) => (
                   <p className="text-sm text-muted-foreground" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
                 ))}
-                <div className="mt-auto flex flex-col gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <Label>Log a new value</Label>
-                    <div className="flex gap-2">
-                      <Input type="number" step="any" value={logVals[m.id] ?? ""}
-                        onChange={(e) => setLogVals({ ...logVals, [m.id]: e.target.value })} placeholder={String(m.current)} />
-                      <Button onClick={() => logMetric(m)}>Log it</Button>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {!(i === 0 && goal.primaryMetric) && (
-                      <Button variant="outline" size="sm" onClick={async () => { await patch("/api/metrics", { id: m.id, promote: true }); setNote(`${m.name} is now the primary metric.`); load(); }}>Make primary</Button>
-                    )}
-                    <ImportanceSelect value={m.importance} label="" onChange={async (v) => { await patch("/api/metrics", { id: m.id, importance: v }); load(); }} />
-                    <ConfirmDelete label="Delete metric" confirmLabel={`Delete "${m.name}"?`} onConfirm={async () => {
-                      await fetch(`/api/metrics?id=${m.id}`, { method: "DELETE" }); load();
-                    }} />
-                  </div>
+                <div className="mt-auto">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild><Button variant="outline" size="sm">Actions</Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onSelect={() => setLogMetricId(m.id)}>Log value</DropdownMenuItem>
+                      {!(i === 0 && goal.primaryMetric) && <DropdownMenuItem onSelect={() => setMetricConfirm({ kind: "primary", id: m.id, name: m.name })}>Make primary</DropdownMenuItem>}
+                      <DropdownMenuItem onSelect={() => setMetricConfirm({ kind: "importance", id: m.id, name: m.name })}>Importance: {(m.importance || "medium")}</DropdownMenuItem>
+                      <DropdownMenuItem className="text-red-600" onSelect={() => setMetricConfirm({ kind: "delete", id: m.id, name: m.name })}>Delete metric</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </CardContent>
             </Card>
@@ -488,27 +486,10 @@ export default function GoalPage() {
         </CardContent></Card>
 
 
-        <h2>Check-ins</h2>
-        <Card><CardContent className="pt-5">
-          <form onSubmit={addCheckin} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1.5">
-              <Label>What did you work on?</Label>
-              <Input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>What happened? Progress, problems, notes</Label>
-              <Textarea rows={3} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
-            </div>
-            <div className="flex flex-col items-start gap-2">
-              <Button type="submit">Save check-in</Button>
-              <p className="text-sm text-muted-foreground">Short updates are fine.</p>
-            </div>
-          </form>
-        </CardContent></Card>
 
         <Dialog open={addKind !== null} onOpenChange={(o) => { if (!o) setAddKind(null); }}>
           <DialogContent>
-            <DialogTitle>{addKind === "subgoal" ? "Add Subgoal" : addKind === "task" ? "Add Task" : "Add Metric"}</DialogTitle>
+            <DialogTitle>{addKind === "subgoal" ? "Add Subgoal" : addKind === "task" ? "Add Task" : addKind === "checkin" ? "Add Check-in" : "Add Metric"}</DialogTitle>
             <DialogDescription>Added under {goal.title}.</DialogDescription>
             {addKind === "subgoal" && (
               <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addSubgoal(e); setAddKind(null); }}>
@@ -524,13 +505,22 @@ export default function GoalPage() {
                 <Button type="submit">Add task</Button>
               </form>
             )}
+            {addKind === "checkin" && (
+              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addCheckin(e); setAddKind(null); }}>
+                <div className="flex flex-col gap-1.5"><Label>What did you work on?</Label>
+                  <Input autoFocus value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} /></div>
+                <div className="flex flex-col gap-1.5"><Label>What happened? Progress, problems, notes</Label>
+                  <Textarea rows={3} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} /></div>
+                <Button type="submit">Save check-in</Button>
+              </form>
+            )}
             {addKind === "metric" && (
               <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addSecondary(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5"><Label>Name</Label>
                   <Input required autoFocus value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Weight" /></div>
                 <div className="flex flex-col gap-1.5"><Label>Unit</Label>
                   <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} /></div>
-                <div className="flex flex-col gap-1.5"><Label>Target (optional — leave empty if the goal sets it)</Label>
+                <div className="flex flex-col gap-1.5"><Label>Objective number for this goal (metric itself has no goal)</Label>
                   <Input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} /></div>
                 <Button type="submit">Add metric</Button>
               </form>
@@ -564,6 +554,49 @@ export default function GoalPage() {
                 setConfirmAction(null); load();
               }}>{confirmAction === "delete" ? "Yes, delete" : "Confirm"}</Button>
             </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={logMetricId !== null} onOpenChange={(o) => { if (!o) setLogMetricId(null); }}>
+          <DialogContent>
+            <DialogTitle>Log value</DialogTitle>
+            <DialogDescription>{metrics.find((m) => m.id === logMetricId)?.name}</DialogDescription>
+            <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => {
+              e.preventDefault();
+              const m = metrics.find((x) => x.id === logMetricId); if (m) await logMetric(m);
+              setLogMetricId(null);
+            }}>
+              <div className="flex flex-col gap-1.5"><Label>New value</Label>
+                <Input type="number" step="any" autoFocus value={logMetricId ? (logVals[logMetricId] ?? "") : ""}
+                  onChange={(e) => logMetricId && setLogVals({ ...logVals, [logMetricId]: e.target.value })} /></div>
+              <Button type="submit">Log it</Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={metricConfirm !== null} onOpenChange={(o) => { if (!o) setMetricConfirm(null); }}>
+          <DialogContent>
+            <DialogTitle>{metricConfirm?.kind === "delete" ? `Delete "${metricConfirm?.name}"?` : metricConfirm?.kind === "primary" ? `Make "${metricConfirm?.name}" primary?` : `Importance for "${metricConfirm?.name}"`}</DialogTitle>
+            <DialogDescription>Confirm to continue.</DialogDescription>
+            {metricConfirm?.kind === "importance" ? (
+              <div className="mt-4 flex gap-2">
+                {["low", "medium", "high"].map((v) => (
+                  <Button key={v} variant="outline" onClick={async () => { await patch("/api/metrics", { id: metricConfirm.id, importance: v }); setMetricConfirm(null); load(); }}>
+                    {v[0].toUpperCase() + v.slice(1)}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-4 flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setMetricConfirm(null)}>Cancel</Button>
+                <Button variant={metricConfirm?.kind === "delete" ? "destructive" : "default"} onClick={async () => {
+                  if (!metricConfirm) return;
+                  if (metricConfirm.kind === "delete") await fetch(`/api/metrics?id=${metricConfirm.id}`, { method: "DELETE" });
+                  if (metricConfirm.kind === "primary") await patch("/api/metrics", { id: metricConfirm.id, promote: true });
+                  setMetricConfirm(null); load();
+                }}>Confirm</Button>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
 
