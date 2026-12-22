@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 
 export default function Docs() {
   const rows: [string, string][] = [
-    ["GET /api/goals", "Goals with primary + secondary metrics, subgoals, tasks"],
+    ["GET /api/goals", "Goals with metrics, subgoals, tasks"],
     ["POST /api/goals", "{title, why?, parentId?, primaryMetric, secondaryMetrics[]}"],
     ["POST /api/metrics", "{goalId, role: primary|secondary, name, unit, start, current, target}"],
     ["POST /api/metrics/{id}/logs", "{value, note?} — log progress"],
