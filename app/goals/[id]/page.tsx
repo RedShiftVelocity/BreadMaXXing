@@ -62,7 +62,7 @@ function LinkControl({ fromType, fromId, goals, onDone }: {
   );
 }
 
-type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
+type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[]; via?: string };
 type Goal = {
   id: string; title: string; why?: string; parentId?: string | null; status: string;
   primaryMetric: Metric | null; secondaryMetrics: Metric[];
@@ -193,7 +193,7 @@ export default function GoalPage() {
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                <DropdownMenuItem onSelect={() => setAddKind("subgoal")}>Add Subgoal</DropdownMenuItem>
+                {!goal.parentId && <DropdownMenuItem onSelect={() => setAddKind("subgoal")}>Add Subgoal</DropdownMenuItem>}
                 <DropdownMenuItem onSelect={() => setAddKind("task")}>Add Task</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setAddKind("metric")}>Add Metric</DropdownMenuItem>
               </DropdownMenuContent>
@@ -403,7 +403,7 @@ export default function GoalPage() {
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="flex items-center gap-2">
                       <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
-                      <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
+                      <span className="font-semibold">{m.name} {m.via ? `(via ${m.via})` : i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
                     <span className="whitespace-nowrap text-sm text-muted-foreground">{m.target ? `${m.current} / ${m.target} ${m.unit}` : `${m.current} ${m.unit}`}</span>
                   </div>
                   <Progress value={m.progress} />
@@ -453,7 +453,7 @@ export default function GoalPage() {
           </div>
         </CardContent></Card>
 
-        <h2>Subgoals</h2>
+        {!goal.parentId && <><h2>Subgoals</h2>
         <Card><CardContent className="flex flex-col gap-3 pt-5">
           {goal.subgoals.length > 0
             ? <div className="flex flex-col gap-2">{goal.subgoals.map((s) => (
@@ -463,7 +463,7 @@ export default function GoalPage() {
                 </div>
               ))}</div>
             : <p className="text-sm text-muted-foreground">No subgoals yet.</p>}
-        </CardContent></Card>
+        </CardContent></Card></>}
 
         <h2>Photos &amp; attachments</h2>
         <Card><CardContent className="flex flex-col gap-4 pt-5">
