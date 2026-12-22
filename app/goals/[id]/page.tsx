@@ -25,7 +25,7 @@ type Goal = {
   attachments: { id: string; url: string; name: string }[];
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
   checkinCadence?: string | null; checkinDue?: boolean;
-  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string; color?: string | null; years?: number[]; perpetual?: boolean;
 };
 
 function Spark({ m }: { m: Metric }) {
@@ -189,6 +189,43 @@ export default function GoalPage() {
               <Label>Deadline</Label>
               <Input type="date" value={goal.deadline ?? ""}
                 onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { deadline: e.target.value || null }); setNote(e.target.value ? `Deadline set to ${e.target.value}.` : "Deadline removed."); load(); }} />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Color</Label>
+              <div className="flex items-center gap-1.5" role="group" aria-label="Goal color">
+                {[["Red","#ef4444"],["Orange","#f97316"],["Yellow","#eab308"],["Green","#22c55e"],["Blue","#3b82f6"],["Purple","#a855f7"],["Pink","#ec4899"],["White","#ffffff"],["Black","#171717"]].map(([name, hex]) => (
+                  <button key={hex} type="button" title={name} aria-label={`Color ${name}`}
+                    onClick={async () => { await patch(`/api/goals/${goal.id}`, { color: hex }); setNote(`Color set to ${name}.`); load(); }}
+                    className="h-7 w-7 shrink-0 rounded-full border"
+                    style={{ background: hex, borderColor: goal.color === hex ? "#171717" : "#d4d4d4", borderWidth: goal.color === hex ? 2 : 1 }} />
+                ))}
+                <input type="color" aria-label="Custom color" value={goal.color ?? "#ffffff"}
+                  onChange={async (e) => { await patch(`/api/goals/${goal.id}`, { color: e.target.value }); load(); }}
+                  className="h-7 w-9 shrink-0 cursor-pointer rounded border border-input bg-transparent p-0.5" />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label>Applies for years</Label>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Applies for years">
+                {[2025,2026,2027,2028,2029,2030,2031].map((y) => {
+                  const on = (goal.years ?? []).includes(y);
+                  return (
+                    <button key={y} type="button" aria-pressed={on}
+                      onClick={async () => {
+                        const years = on ? (goal.years ?? []).filter((v) => v !== y) : [...(goal.years ?? []), y].sort();
+                        await patch(`/api/goals/${goal.id}`, { years }); setNote(`Years: ${years.join(", ") || "none"}.`); load();
+                      }}
+                      className={on ? "h-8 rounded-md bg-neutral-900 px-3 text-sm font-medium text-white" : "h-8 rounded-md border border-input bg-white px-3 text-sm hover:bg-neutral-50"}>
+                      {y}
+                    </button>
+                  );
+                })}
+                <button type="button" aria-pressed={Boolean(goal.perpetual)}
+                  onClick={async () => { await patch(`/api/goals/${goal.id}`, { perpetual: !goal.perpetual }); setNote(goal.perpetual ? "Perpetual off." : "Perpetual goal."); load(); }}
+                  className={goal.perpetual ? "h-8 rounded-md bg-neutral-900 px-3 text-sm font-medium text-white" : "h-8 rounded-md border border-input bg-white px-3 text-sm hover:bg-neutral-50"}>
+                  Perpetual
+                </button>
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Tags</Label>

@@ -21,7 +21,7 @@ type Goal = {
   subgoals: { id: string; title: string }[];
   tasks: { id: string; title: string; done: boolean }[];
   checkinDue?: boolean; checkinCadence?: string | null;
-  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string; color?: string | null; years?: number[]; perpetual?: boolean;
 };
 type Checkin = { id: string; goalId?: string | null; lookingFor?: string; found?: string; createdAt: string };
 type Habit = { id: string; title: string; days: string[]; importance?: string };
@@ -139,13 +139,15 @@ export default function Home() {
         {g.why && <CardDescription>{g.why}</CardDescription>}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
-        {(g.checkinDue || g.favorite || g.area || deadlineLabel(g.deadline) || (g.tags ?? []).length > 0) && (
+        {(g.checkinDue || g.favorite || g.area || deadlineLabel(g.deadline) || (g.tags ?? []).length > 0 || g.perpetual || (g.years ?? []).length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {g.checkinDue && <Badge>Check-in due</Badge>}
             {g.favorite && <Badge>♥ favorite</Badge>}
             {g.area && <Badge variant="outline">{g.area}</Badge>}
             {deadlineLabel(g.deadline) && <Badge>{deadlineLabel(g.deadline)}</Badge>}
             {(g.tags ?? []).map((t) => <Badge variant="outline" key={t}>#{t}</Badge>)}
+          {g.perpetual && <Badge variant="secondary">Perpetual</Badge>}
+          {(g.years ?? []).map((y) => <Badge variant="secondary" key={y}>{y}</Badge>)}
           </div>
         )}
         {g.primaryMetric && (
