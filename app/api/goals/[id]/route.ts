@@ -25,6 +25,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     color: b.color !== undefined ? (b.color ? String(b.color) : null) : undefined,
     years: Array.isArray(b.years) ? b.years.map(Number).filter(Boolean) : undefined,
     perpetual: typeof b.perpetual === 'boolean' ? b.perpetual : undefined,
+    targetValue: b.targetValue !== undefined ? (b.targetValue === null || b.targetValue === "" ? null : Number(b.targetValue)) : undefined,
+    targetMetricId: b.targetMetricId !== undefined ? (b.targetMetricId ? String(b.targetMetricId) : null) : undefined,
+    targetDirection: b.targetDirection !== undefined ? (b.targetDirection ? String(b.targetDirection) : null) : undefined,
   });
   if (!goal) return err("goal not found", 404);
   const s = await snapshot();
