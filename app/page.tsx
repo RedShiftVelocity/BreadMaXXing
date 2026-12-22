@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-type Metric = { id: string; name: string; unit: string; start?: number; current: number; target: number; progress: number };
+type Metric = { id: string; name: string; unit: string; start?: number; current: number; target: number; progress: number; logs?: { at: string; value: number }[] };
 type Goal = {
   id: string; title: string; why?: string; parentId?: string | null; status: string;
   primaryMetric: Metric | null; secondaryMetrics: Metric[];
@@ -58,6 +58,8 @@ export default function Home() {
   const [habitTitle, setHabitTitle] = useState("");
   const [taskTitle, setTaskTitle] = useState("");
   const [query, setQuery] = useState("");
+  const [openMetric, setOpenMetric] = useState<null | { m: Metric; goalTitle: string }>(null);
+  const [metricLog, setMetricLog] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
   const today = new Date().toISOString().slice(0, 10);
 
@@ -284,6 +286,37 @@ export default function Home() {
         {view === "goals" && (
           <>
             {viewHeader("Goals")}
+            {(() => {
+              const all = top.flatMap((g) => [g.primaryMetric, ...g.secondaryMetrics].filter(Boolean).map((m) => ({ m: m as Metric, goal: g })));
+              if (!all.length) return null;
+              return (
+                <div className="mb-3.5 flex gap-2 overflow-x-auto pb-1">
+                  {all.map(({ m, goal: g }) => {
+                    const vals = (m.logs ?? []).map((l) => l.value);
+                    const lo = Math.min(...vals, m.current), hi = Math.max(...vals, m.current);
+                    const span = hi - lo || 1;
+                    const pts = vals.map((v, i) => `${vals.length === 1 ? 60 : (i / (vals.length - 1)) * 120},${34 - ((v - lo) / span) * 30}`).join(" ");
+                    return (
+                      <button key={m.id} type="button" onClick={() => setOpenMetric({ m, goalTitle: g.title })}
+                        className="w-[160px] shrink-0 rounded-lg border bg-white p-2.5 text-left hover:bg-neutral-50">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-xs font-semibold">{m.name}</span>
+                          <span className="text-xs text-muted-foreground">{vals.length ? `${m.current} ${m.unit}` : "—"}</span>
+                        </span>
+                        <svg viewBox="0 0 120 36" className="mt-1 h-9 w-full" aria-hidden>
+                          {vals.length > 1
+                            ? <polyline points={pts} fill="none" stroke="#171717" strokeWidth="1.5" />
+                            : vals.length === 1
+                              ? <circle cx="60" cy="18" r="2.5" fill="#171717" />
+                              : <line x1="0" y1="18" x2="120" y2="18" stroke="#d4d4d4" strokeDasharray="3 3" />}
+                        </svg>
+                        <span className="text-[11px] text-muted-foreground">{g.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             <div className="my-3.5 flex flex-wrap gap-2">
               <Input className="min-w-[220px] flex-[2]" placeholder="Search goals, tags…" value={query} onChange={(e) => setQuery(e.target.value)} />
               <Select value={areaFilter || "__all"} onValueChange={(v) => setAreaFilter(v === "__all" ? "" : v)}>
@@ -509,6 +542,22 @@ export default function Home() {
                 <Button type="button" variant="outline" onClick={() => setEditingVision(false)}>Cancel</Button>
                 <Button type="submit">Save vision</Button>
               </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={openMetric !== null} onOpenChange={(o) => { if (!o) setOpenMetric(null); }}>
+          <DialogContent>
+            <DialogTitle>{openMetric?.m.name}</DialogTitle>
+            <DialogDescription>{openMetric?.goalTitle} · {openMetric?.m.logs?.length ? `${openMetric.m.current} ${openMetric.m.unit}` : "no value yet"}</DialogDescription>
+            <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => {
+              e.preventDefault();
+              if (!openMetric || metricLog === "") return;
+              await fetch(`/api/metrics/${openMetric.m.id}/logs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ value: Number(metricLog) }) });
+              setMetricLog(""); setOpenMetric(null); load();
+            }}>
+              <div className="flex flex-col gap-1.5"><Label>Log a new value</Label>
+                <Input type="number" step="any" autoFocus value={metricLog} onChange={(e) => setMetricLog(e.target.value)} /></div>
+              <Button type="submit">Log it</Button>
             </form>
           </DialogContent>
         </Dialog>

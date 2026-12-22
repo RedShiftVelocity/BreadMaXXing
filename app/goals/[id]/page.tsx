@@ -440,7 +440,7 @@ export default function GoalPage() {
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="flex items-center gap-2">
                       <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
-                      <span className="font-semibold">{m.name}</span></span>
+                      <button type="button" className="font-semibold hover:underline" onClick={() => setLogMetricId(m.id)}>{m.name}</button></span>
                     <span className="whitespace-nowrap text-sm text-muted-foreground">{m.logs.length ? `${m.current} ${m.unit}` : "no value yet"}</span>
                   </div>
                   {(() => {
@@ -457,17 +457,6 @@ export default function GoalPage() {
                 {m.logs.slice(-3).map((l, j) => (
                   <p className="text-sm text-muted-foreground" key={j}>{new Date(l.at).toLocaleDateString()} — {l.value} {m.unit}{l.note ? ` · ${l.note}` : ""}</p>
                 ))}
-                <div className="mt-auto">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild><Button variant="outline" size="sm">Actions</Button></DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      <DropdownMenuItem onSelect={() => setLogMetricId(m.id)}>Log value</DropdownMenuItem>
-                      {!(i === 0 && goal.primaryMetric) && <DropdownMenuItem onSelect={() => setMetricConfirm({ kind: "primary", id: m.id, name: m.name })}>Make primary</DropdownMenuItem>}
-                      <DropdownMenuItem onSelect={() => { setMetricImportancePick(m.importance || "medium"); setMetricConfirm({ kind: "importance", id: m.id, name: m.name }); }}>Importance: {(m.importance || "medium")}</DropdownMenuItem>
-                      <DropdownMenuItem className="text-red-600" onSelect={() => setMetricConfirm({ kind: "delete", id: m.id, name: m.name })}>Delete metric</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
               </CardContent>
             </Card>
           ))}
@@ -606,6 +595,10 @@ export default function GoalPage() {
                   onChange={(e) => logMetricId && setLogVals({ ...logVals, [logMetricId]: e.target.value })} /></div>
               <Button type="submit">Log it</Button>
             </form>
+            <div className="mt-3 flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => { const m = metrics.find((x) => x.id === logMetricId); setLogMetricId(null); if (m) { setMetricImportancePick(m.importance || "medium"); setMetricConfirm({ kind: "importance", id: m.id, name: m.name }); } }}>Importance</Button>
+              <Button variant="outline" size="sm" className="text-red-600" onClick={() => { const m = metrics.find((x) => x.id === logMetricId); setLogMetricId(null); if (m) setMetricConfirm({ kind: "delete", id: m.id, name: m.name }); }}>Delete metric</Button>
+            </div>
           </DialogContent>
         </Dialog>
 
