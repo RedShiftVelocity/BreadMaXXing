@@ -133,7 +133,10 @@ export default function Home() {
     <Card key={g.id} className="flex flex-col">
       <CardHeader>
         <div className="flex items-start justify-between gap-3">
-          <CardTitle><a href={`/goals/${g.id}`} className="text-inherit no-underline hover:underline">{g.title}</a></CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            {g.color && <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border border-neutral-300" style={{ background: g.color }} />}
+            <a href={`/goals/${g.id}`} className="text-inherit no-underline hover:underline">{g.title}</a>
+          </CardTitle>
           <ImportanceBadge value={g.importance} />
         </div>
         {g.why && <CardDescription>{g.why}</CardDescription>}
