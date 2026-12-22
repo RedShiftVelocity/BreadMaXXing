@@ -27,6 +27,7 @@ export interface Goal {
   area?: string | null; tags?: string[]; favorite?: boolean;
   deadline?: string | null; importance?: Importance;
   color?: string | null; years?: number[]; perpetual?: boolean;
+  targetValue?: number | null; targetMetricId?: string | null; targetDirection?: string | null;
 }
 export interface Task {
   id: string; owner: string; title: string; goalId?: string | null;
@@ -60,6 +61,7 @@ export const newId = (p: string) => `${p}_${Math.random().toString(36).slice(2, 
 export const stamp = now;
 
 export const progress = (m: Metric) => {
+  if (!m.target) return 0;
   const span = m.target - m.start;
   if (span === 0) return m.current >= m.target ? 100 : 0;
   return Math.max(0, Math.min(100, Math.round(((m.current - m.start) / span) * 100)));
@@ -127,6 +129,9 @@ async function ensureInit() {
     await q`alter table goals add column if not exists color text`;
     await q`alter table goals add column if not exists years text`;
     await q`alter table goals add column if not exists perpetual boolean default false`;
+    await q`alter table goals add column if not exists target_value double precision`;
+    await q`alter table goals add column if not exists target_metric_id text`;
+    await q`alter table goals add column if not exists target_direction text`;
     await q`alter table tasks add column if not exists importance text default 'medium'`;
     await q`alter table metrics add column if not exists importance text default 'medium'`;
     await q`alter table habits add column if not exists importance text default 'medium'`;
@@ -169,7 +174,7 @@ export async function snapshot(): Promise<Snapshot> {
   return {
     goals: goals.map((r: any) => ({ id: r.id, owner: r.owner, title: r.title, why: r.why ?? undefined, parentId: r.parent_id, status: r.status, createdAt: iso(r.created_at), checkinCadence: r.checkin_cadence ?? null, area: r.area ?? null,
       tags: r.tags ? String(r.tags).split(",").filter(Boolean) : [], favorite: Boolean(r.favorite),
-      deadline: r.deadline ? iso(r.deadline).slice(0, 10) : null, importance: r.importance ?? 'medium', color: r.color ?? null, years: r.years ? String(r.years).split(',').filter(Boolean).map(Number) : [], perpetual: Boolean(r.perpetual) })),
+      deadline: r.deadline ? iso(r.deadline).slice(0, 10) : null, importance: r.importance ?? 'medium', color: r.color ?? null, years: r.years ? String(r.years).split(',').filter(Boolean).map(Number) : [], perpetual: Boolean(r.perpetual), targetValue: r.target_value != null ? Number(r.target_value) : null, targetMetricId: r.target_metric_id ?? null, targetDirection: r.target_direction ?? null })),
     metrics: metrics.map((r: any) => ({
       id: r.id, goalId: r.goal_id, role: r.role, name: r.name, unit: r.unit ?? "",
       start: Number(r.start_value), current: Number(r.current_value), target: Number(r.target_value),
@@ -188,7 +193,7 @@ export async function snapshot(): Promise<Snapshot> {
 export async function insertGoal(goal: Goal) {
   if (!usingNeon()) { mem.goals.push(goal); return; }
   await ensureInit();
-  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at,deadline,importance,color,years,perpetual) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt},${goal.deadline ?? null},${goal.importance ?? 'medium'},${goal.color ?? null},${(goal.years ?? []).join(',')},${goal.perpetual ?? false})`;
+  await sql()`insert into goals (id,owner,title,why,parent_id,status,created_at,deadline,importance,color,years,perpetual,target_value,target_metric_id,target_direction) values (${goal.id},${goal.owner},${goal.title},${goal.why ?? null},${goal.parentId ?? null},${goal.status},${goal.createdAt},${goal.deadline ?? null},${goal.importance ?? 'medium'},${goal.color ?? null},${(goal.years ?? []).join(',')},${goal.perpetual ?? false},${goal.targetValue ?? null},${goal.targetMetricId ?? null},${goal.targetDirection ?? null})`;
 }
 export async function insertMetric(m: Metric) {
   if (!usingNeon()) { mem.metrics.push(m); return; }
@@ -246,7 +251,7 @@ export async function insertAttachment(a: Attachment) {
   await sql()`insert into attachments (id,owner,entity_type,entity_id,url,name,created_at) values (${a.id},${a.owner},${a.entityType},${a.entityId},${a.url},${a.name},${a.createdAt})`;
 }
 
-export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string; title?: string; why?: string; area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: Importance; color?: string | null; years?: number[]; perpetual?: boolean }) {
+export async function patchGoal(id: string, patch: { checkinCadence?: string | null; status?: string; title?: string; why?: string; area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: Importance; color?: string | null; years?: number[]; perpetual?: boolean; targetValue?: number | null; targetMetricId?: string | null; targetDirection?: string | null }) {
   if (!usingNeon()) {
     const g = mem.goals.find((x) => x.id === id);
     if (!g) return null;
@@ -262,6 +267,9 @@ export async function patchGoal(id: string, patch: { checkinCadence?: string | n
     if (patch.color !== undefined) g.color = patch.color;
     if (patch.years !== undefined) g.years = patch.years;
     if (patch.perpetual !== undefined) g.perpetual = patch.perpetual;
+    if (patch.targetValue !== undefined) g.targetValue = patch.targetValue;
+    if (patch.targetMetricId !== undefined) g.targetMetricId = patch.targetMetricId;
+    if (patch.targetDirection !== undefined) g.targetDirection = patch.targetDirection;
     return g;
   }
   await ensureInit();
@@ -278,6 +286,9 @@ export async function patchGoal(id: string, patch: { checkinCadence?: string | n
   if (patch.color !== undefined) await q`update goals set color=${patch.color} where id=${id}`;
   if (patch.years !== undefined) await q`update goals set years=${patch.years.join(',')} where id=${id}`;
   if (patch.perpetual !== undefined) await q`update goals set perpetual=${patch.perpetual} where id=${id}`;
+  if (patch.targetValue !== undefined) await q`update goals set target_value=${patch.targetValue} where id=${id}`;
+  if (patch.targetMetricId !== undefined) await q`update goals set target_metric_id=${patch.targetMetricId} where id=${id}`;
+  if (patch.targetDirection !== undefined) await q`update goals set target_direction=${patch.targetDirection} where id=${id}`;
   const s = await snapshot();
   return s.goals.find((x) => x.id === id) ?? null;
 }

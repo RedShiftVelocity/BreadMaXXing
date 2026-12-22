@@ -69,7 +69,7 @@ type Goal = {
   attachments: { id: string; url: string; name: string }[];
   connections: { id: string; type: string; fromLabel: string; toLabel: string; note?: string }[];
   checkinCadence?: string | null; checkinDue?: boolean;
-  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string; color?: string | null; years?: number[]; perpetual?: boolean;
+  area?: string | null; tags?: string[]; favorite?: boolean; deadline?: string | null; importance?: string; color?: string | null; years?: number[]; perpetual?: boolean; targetValue?: number | null; targetMetricId?: string | null; targetDirection?: string | null;
 };
 
 function Spark({ m }: { m: Metric }) {
@@ -101,7 +101,7 @@ export default function GoalPage() {
   const [allGoals, setAllGoals] = useState<{ id: string; title: string }[]>([]);
   const [note, setNote] = useState("");
   const [logVals, setLogVals] = useState<Record<string, string>>({});
-  const [sec, setSec] = useState({ name: "", unit: "", target: "100" });
+  const [sec, setSec] = useState({ name: "", unit: "", target: "" });
   const [taskTitle, setTaskTitle] = useState("");
   const [subTitle, setSubTitle] = useState("");
   const [checkin, setCheckin] = useState({ lookingFor: "", found: "" });
@@ -132,8 +132,8 @@ export default function GoalPage() {
   }
   async function addSecondary(e: React.FormEvent) {
     e.preventDefault();
-    await post("/api/metrics", { goalId: goal!.id, role: "secondary", name: sec.name, unit: sec.unit, start: 0, current: 0, target: Number(sec.target) });
-    setSec({ name: "", unit: "", target: "100" }); setNote("Secondary metric added."); load();
+    await post("/api/metrics", { goalId: goal!.id, role: "secondary", name: sec.name, unit: sec.unit, start: 0, current: 0, target: sec.target === "" ? 0 : Number(sec.target) });
+    setSec({ name: "", unit: "", target: "" }); setNote("Secondary metric added."); load();
   }
   async function addTask(e: React.FormEvent) {
     e.preventDefault();
@@ -186,6 +186,12 @@ export default function GoalPage() {
           </div>
         )}
         {goal.why && <p className="sub">{goal.why}</p>}
+        {(() => {
+          const tm = metrics.find((m) => m.id === goal.targetMetricId);
+          if (!tm || goal.targetValue == null) return null;
+          const done = (goal.targetDirection || "at-or-below") === "at-or-below" ? tm.current <= goal.targetValue : tm.current >= goal.targetValue;
+          return <p className="mb-3"><Badge variant={done ? "default" : "secondary"}>{done ? "Completed" : "In progress"}: {tm.name} {tm.current} {tm.unit}, target {(goal.targetDirection || "at-or-below") === "at-or-below" ? "≤" : "≥"} {goal.targetValue} {tm.unit}</Badge></p>;
+        })()}
         {note && <p className="mb-4"><Badge>{note}</Badge></p>}
         <div className="flex flex-wrap items-center gap-2.5">
           {goal.checkinDue && <Badge>Check-in due</Badge>}
@@ -280,6 +286,31 @@ export default function GoalPage() {
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
+              <Label>Goal target metric</Label>
+              <Select value={goal.targetMetricId || "__none"} onValueChange={async (v) => { await patch(`/api/goals/${goal.id}`, { targetMetricId: v === "__none" ? null : v }); load(); }}>
+                <SelectTrigger aria-label="Goal target metric"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">No target metric</SelectItem>
+                  {metrics.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Complete when metric is</Label>
+              <Select value={goal.targetDirection || "at-or-below"} onValueChange={async (v) => { await patch(`/api/goals/${goal.id}`, { targetDirection: v }); load(); }}>
+                <SelectTrigger aria-label="Complete when metric is"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="at-or-below">at or below</SelectItem>
+                  <SelectItem value="at-or-above">at or above</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Goal target value</Label>
+              <Input type="number" step="any" placeholder="e.g. 155" defaultValue={goal.targetValue ?? ""}
+                onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { targetValue: e.target.value === "" ? null : Number(e.target.value) }); setNote("Goal target saved."); load(); }} />
+            </div>
+            <div className="flex flex-col gap-1.5">
               <Label>Tags</Label>
               <Input placeholder="tags, comma separated" defaultValue={(goal.tags ?? []).join(", ")}
                 onBlur={async (e) => { await patch(`/api/goals/${goal.id}`, { tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean) }); load(); }} />
@@ -320,7 +351,7 @@ export default function GoalPage() {
                     <span className="flex items-center gap-2">
                       <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
                       <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
-                    <span className="whitespace-nowrap text-sm text-muted-foreground">{m.current} / {m.target} {m.unit}</span>
+                    <span className="whitespace-nowrap text-sm text-muted-foreground">{m.target ? `${m.current} / ${m.target} ${m.unit}` : `${m.current} ${m.unit}`}</span>
                   </div>
                   <Progress value={m.progress} />
                   <span className="text-sm text-muted-foreground">{m.progress}% complete · started at {m.start}</span>
@@ -364,7 +395,7 @@ export default function GoalPage() {
                 <UnitSelect value={sec.unit} onChange={(v) => setSec({ ...sec, unit: v })} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Target</Label>
+                <Label>Target (optional — leave empty if the goal sets it)</Label>
                 <Input type="number" step="any" value={sec.target} onChange={(e) => setSec({ ...sec, target: e.target.value })} />
               </div>
               <div className="flex flex-col items-start gap-2">

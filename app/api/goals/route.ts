@@ -17,6 +17,9 @@ export async function POST(req: Request) {
     color: b.color ? String(b.color) : null,
     years: Array.isArray(b.years) ? b.years.map(Number).filter(Boolean) : [],
     perpetual: Boolean(b.perpetual),
+    targetValue: b.targetValue != null && b.targetValue !== "" ? Number(b.targetValue) : null,
+    targetMetricId: b.targetMetricId ? String(b.targetMetricId) : null,
+    targetDirection: b.targetDirection ? String(b.targetDirection) : null,
   };
   await insertGoal(goal);
   if (b.parentId) await insertRelation({ id: newId("rel"), fromType: "subgoal", fromId: goal.id, toType: "goal", toId: b.parentId, type: "part-of" });
