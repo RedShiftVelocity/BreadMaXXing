@@ -130,14 +130,20 @@ export default function Home() {
 
   const goalCard = (g: Goal) => (
     <article className="card" key={g.id}>
-      <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
+      <div className="card-head">
+        <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
+        <ImportanceBadge value={g.importance} />
+      </div>
       {g.why && <p className="why">{g.why}</p>}
-      {g.checkinDue && <span className="badge gold">Check-in due</span>}
-      {g.favorite && <span className="badge gold">♥ favorite</span>}
-      {g.area && <span className="badge">{g.area}</span>}
-      {deadlineLabel(g.deadline) && <span className="badge gold">{deadlineLabel(g.deadline)}</span>}
-      <ImportanceBadge value={g.importance} />
-      {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
+      {(g.checkinDue || g.favorite || g.area || deadlineLabel(g.deadline) || (g.tags ?? []).length > 0) && (
+        <div className="badges">
+          {g.checkinDue && <span className="badge gold">Check-in due</span>}
+          {g.favorite && <span className="badge gold">♥ favorite</span>}
+          {g.area && <span className="badge">{g.area}</span>}
+          {deadlineLabel(g.deadline) && <span className="badge gold">{deadlineLabel(g.deadline)}</span>}
+          {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
+        </div>
+      )}
       {g.primaryMetric && (
         <div className="metric">
           <div className="row">
@@ -157,8 +163,8 @@ export default function Home() {
           <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
         </div>
       ))}
-      {g.subgoals.map((s) => <a className="badge" key={s.id} href={`/goals/${s.id}`}>↳ {s.title}</a>)}
-      <p className="small"><a href={`/goals/${g.id}`}>Open goal →</a></p>
+      {g.subgoals.length > 0 && <div className="badges">{g.subgoals.map((s) => <a className="badge" key={s.id} href={`/goals/${s.id}`}>↳ {s.title}</a>)}</div>}
+      <p className="small card-foot"><a href={`/goals/${g.id}`}>Open goal →</a></p>
     </article>
   );
 
