@@ -15,6 +15,50 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Link2 } from "lucide-react";
+
+// Contextual linking: small link button at top-left of an entity; opens inline picker.
+function LinkControl({ fromType, fromId, goals, onDone }: {
+  fromType: string; fromId: string; goals: { id: string; title: string }[]; onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [toId, setToId] = useState("");
+  const [type, setType] = useState("related-to");
+  if (!open) return (
+    <button type="button" aria-label="Link" title="Link"
+      onClick={() => setOpen(true)}
+      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-input bg-white text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900">
+      <Link2 size={14} />
+    </button>
+  );
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <Select value={toId || "__choose"} onValueChange={(v) => setToId(v === "__choose" ? "" : v)}>
+        <SelectTrigger className="w-[180px]" aria-label="Link to goal"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="__choose">Link to goal…</SelectItem>
+          {goals.filter((g) => g.id !== fromId).map((g) => <SelectItem key={g.id} value={g.id}>{g.title}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <Select value={type} onValueChange={setType}>
+        <SelectTrigger className="w-[150px]" aria-label="Link type"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="related-to">related to</SelectItem>
+          <SelectItem value="depends-on">depends on</SelectItem>
+          <SelectItem value="blocks">blocks</SelectItem>
+          <SelectItem value="contributes-to">contributes to</SelectItem>
+          <SelectItem value="tracks">tracks</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button size="sm" disabled={!toId} onClick={async () => {
+        await fetch("/api/relations", { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ fromType, fromId, toType: "goal", toId, type }) });
+        setOpen(false); onDone();
+      }}>Link</Button>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+    </span>
+  );
+}
 
 type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
 type Goal = {
@@ -132,7 +176,15 @@ export default function GoalPage() {
       <Sidebar active="goals" />
       <main className="content">
         <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
-        <h1>{goal.title}</h1>
+        <div className="flex items-start gap-2.5">
+          <span className="pt-1.5"><LinkControl fromType="goal" fromId={goal.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} /></span>
+          <h1>{goal.title}</h1>
+        </div>
+        {goal.connections.length > 0 && (
+          <div className="mb-3 flex flex-wrap gap-1.5">
+            {goal.connections.map((c) => <Badge key={c.id} variant="outline">{c.type}: {c.fromLabel} → {c.toLabel}</Badge>)}
+          </div>
+        )}
         {goal.why && <p className="sub">{goal.why}</p>}
         {note && <p className="mb-4"><Badge>{note}</Badge></p>}
         <div className="flex flex-wrap items-center gap-2.5">
@@ -264,8 +316,10 @@ export default function GoalPage() {
             <Card key={m.id} className="flex flex-col">
               <CardContent className="flex flex-1 flex-col gap-3 pt-5">
                 <div className="flex flex-col gap-1.5">
-                  <div className="flex items-baseline justify-between gap-2.5">
-                    <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span>
+                  <div className="flex items-center justify-between gap-2.5">
+                    <span className="flex items-center gap-2">
+                      <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
+                      <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
                     <span className="whitespace-nowrap text-sm text-muted-foreground">{m.current} / {m.target} {m.unit}</span>
                   </div>
                   <Progress value={m.progress} />
@@ -344,8 +398,11 @@ export default function GoalPage() {
         <h2>Subgoals</h2>
         <Card><CardContent className="flex flex-col gap-3 pt-5">
           {goal.subgoals.length > 0
-            ? <div className="flex flex-wrap gap-1.5">{goal.subgoals.map((s) => (
-                <Badge variant="outline" key={s.id}><a href={`/goals/${s.id}`} className="text-inherit no-underline">↳ {s.title}</a></Badge>
+            ? <div className="flex flex-col gap-2">{goal.subgoals.map((s) => (
+                <div key={s.id} className="flex items-center gap-2">
+                  <LinkControl fromType="goal" fromId={s.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
+                  <a href={`/goals/${s.id}`} className="font-medium text-inherit no-underline hover:underline">↳ {s.title}</a>
+                </div>
               ))}</div>
             : <p className="text-sm text-muted-foreground">No subgoals yet.</p>}
           <form onSubmit={addSubgoal} className="flex gap-2">
@@ -376,39 +433,6 @@ export default function GoalPage() {
           </div>
         </CardContent></Card>
 
-        <h2>Linked goals</h2>
-        <Card><CardContent className="flex flex-col gap-4 pt-5">
-          {goal.connections.length > 0
-            ? goal.connections.map((c) => (
-                <p key={c.id} className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{c.type}</Badge> {c.fromLabel} → {c.toLabel}
-                  {c.note ? <span className="text-sm text-muted-foreground">· {c.note}</span> : null}
-                </p>
-              ))
-            : <p className="text-sm text-muted-foreground">No linked goals yet.</p>}
-          <form onSubmit={addLink} className="flex flex-col gap-1.5">
-            <Label>Link this goal to another</Label>
-            <div className="flex flex-wrap gap-2">
-              <Select value={link.toId || "__choose"} onValueChange={(v) => setLink({ ...link, toId: v === "__choose" ? "" : v })}>
-                <SelectTrigger className="min-w-[200px] flex-[2]" aria-label="Goal to link"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__choose">Choose a goal…</SelectItem>
-                  {allGoals.map((g) => <SelectItem key={g.id} value={g.id}>{g.title}</SelectItem>)}
-                </SelectContent>
-              </Select>
-              <Select value={link.type} onValueChange={(v) => setLink({ ...link, type: v })}>
-                <SelectTrigger className="min-w-[150px] flex-1" aria-label="Link type"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="related-to">related to</SelectItem>
-                  <SelectItem value="depends-on">depends on</SelectItem>
-                  <SelectItem value="blocks">blocks</SelectItem>
-                  <SelectItem value="contributes-to">contributes to</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button type="submit">Link goals</Button>
-            </div>
-          </form>
-        </CardContent></Card>
 
         <h2>Check-ins</h2>
         <Card><CardContent className="pt-5">
