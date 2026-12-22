@@ -200,7 +200,13 @@ export default function GoalPage() {
     <div className="shell">
       <Sidebar active="goals" />
       <main className="content">
-        <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
+        <p className="eyebrow">
+          {goal.parentId ? (
+            <>Subgoal · <a href={`/goals/${goal.parentId}`}>back to {allGoals.find((g) => g.id === goal.parentId)?.title ?? "parent goal"}</a> · <a href="/#goals">all goals</a></>
+          ) : (
+            <>Goal · <a href="/#goals">back to goals</a></>
+          )}
+        </p>
         <div className="flex items-start gap-2.5">
           <span className="pt-1.5"><LinkControl fromType="goal" fromId={goal.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} /></span>
           <h1>{goal.title}</h1>
@@ -250,27 +256,27 @@ export default function GoalPage() {
             </DropdownMenu>
           </div>
           <Separator />
-          <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+          <dl className="flex flex-wrap items-center gap-x-4 gap-y-1">
             {([
               ["Life area", goal.area || "—", "area"],
               ["Importance", (goal.importance || "medium").replace(/^./, (c) => c.toUpperCase()), "importance"],
               ["Deadline", goal.deadline || "—", "deadline"],
-              ["Color", goal.color || "—", "color"],
+              ["Color", ({"#ef4444":"Red","#f97316":"Orange","#eab308":"Yellow","#22c55e":"Green","#3b82f6":"Blue","#a855f7":"Purple","#ec4899":"Pink","#ffffff":"White","#171717":"Black"} as Record<string,string>)[goal.color ?? ""] || goal.color || "—", "color"],
               ["Applies for years", [goal.perpetual ? "Perpetual" : null, ...(goal.years ?? []).map(String)].filter(Boolean).join(", ") || "—", "years"],
               ["Goal target", goal.targetValue != null ? `${(goal.targetDirection || "at-or-below") === "at-or-below" ? "≤" : "≥"} ${goal.targetValue}${metrics.find((m) => m.id === goal.targetMetricId) ? ` (${metrics.find((m) => m.id === goal.targetMetricId)!.name})` : ""}` : "—", "target"],
               ["Tags", (goal.tags ?? []).join(", ") || "—", "tags"],
             ] as [string, string, string][]).map(([label, value, field]) => (
-              <div key={field} className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-2">
-                <div className="flex items-baseline gap-3">
-                  <dt className="w-36 shrink-0 text-sm text-muted-foreground">{label}</dt>
-                  <dd className="flex items-center gap-2 text-sm font-medium">
+              <div key={field} className="flex items-center gap-1">
+                <div className="flex items-baseline gap-1.5">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="flex items-center gap-1 text-xs font-medium">
                     {field === "color" && goal.color && <span aria-hidden className="h-3.5 w-3.5 rounded-full border border-neutral-300" style={{ background: goal.color }} />}
                     {value}
                   </dd>
                 </div>
                 <button type="button" aria-label={`Edit ${label}`} title={`Edit ${label}`} onClick={() => setEditField(field)}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
-                  <Pencil size={13} />
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
+                  <Pencil size={11} />
                 </button>
               </div>
             ))}
