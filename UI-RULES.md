@@ -50,3 +50,5 @@ Read this before touching UI. Do not make Manish repeat these.
 ## Workflow
 21. Build and run locally first (Vercel free quota), push branch, test
     preview, merge, repeat in smaller parts. One major feature per cycle.
+
+22. No "(primary)" / "(secondary)" labels on metrics. Name only.

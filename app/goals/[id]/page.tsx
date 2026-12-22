@@ -163,7 +163,7 @@ export default function GoalPage() {
     if (sec.target !== "" && created?.id) {
       await patch(`/api/goals/${goal!.id}`, { targetMetricId: created.id, targetValue: Number(sec.target), targetDirection: goal!.targetDirection || "at-or-below" });
     }
-    setSec({ name: "", unit: "", target: "" }); setNote("Secondary metric added."); load();
+    setSec({ name: "", unit: "", target: "" }); setNote("Metric added."); load();
   }
   async function addTask(e: React.FormEvent) {
     e.preventDefault();
@@ -434,7 +434,7 @@ export default function GoalPage() {
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="flex items-center gap-2">
                       <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
-                      <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
+                      <span className="font-semibold">{m.name}</span></span>
                     <span className="whitespace-nowrap text-sm text-muted-foreground">{m.logs.length ? `${m.current} ${m.unit}` : "no value yet"}</span>
                   </div>
                   {(() => {

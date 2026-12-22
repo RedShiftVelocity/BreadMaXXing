@@ -456,7 +456,7 @@ export default function Home() {
                 </div>
                 <div className="flex flex-col items-start gap-2 sm:col-span-2">
                   <Button type="submit">Add goal</Button>
-                  <p className="text-sm text-muted-foreground">The metric itself has no goal; the objective number belongs to this goal. Leave it empty for no objective. You can add secondary metrics, subgoals, tasks and photos on the goal page.</p>
+                  <p className="text-sm text-muted-foreground">The metric itself has no goal; the objective number belongs to this goal. Leave it empty for no objective. You can add metrics, subgoals, tasks and photos on the goal page.</p>
                 </div>
               </form>
             )}
