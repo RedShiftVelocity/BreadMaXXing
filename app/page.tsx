@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Sidebar, NAV, type View } from "@/components/sidebar";
 
 type Metric = { id: string; name: string; unit: string; current: number; target: number; progress: number };
 type Goal = {
@@ -28,16 +29,6 @@ export function deadlineLabel(deadline?: string | null): string | null {
   return `Due in ${days}d (${deadline})`;
 }
 const AREAS = ["Health", "Work", "Money", "Family", "Friends", "Learning", "Home", "Fun", "Spirit"];
-type View = "today" | "goals" | "tasks" | "habits" | "checkins" | "vision" | "settings";
-const NAV: { id: View; label: string; icon: string }[] = [
-  { id: "today", label: "Today", icon: "◐" },
-  { id: "goals", label: "Goals", icon: "◎" },
-  { id: "tasks", label: "Tasks", icon: "☑" },
-  { id: "habits", label: "Habits", icon: "↻" },
-  { id: "checkins", label: "Check-ins", icon: "✎" },
-  { id: "vision", label: "Vision", icon: "◉" },
-  { id: "settings", label: "Settings", icon: "⚙" },
-];
 
 export default function Home() {
   const [view, setView] = useState<View>("today");
@@ -193,20 +184,7 @@ export default function Home() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <nav>
-          {NAV.map((n) => (
-            <button key={n.id} className={`navitem ${view === n.id ? "active" : ""}`} onClick={() => go(n.id)}>
-              <span className="navicon">{n.icon}</span> {n.label}
-              {n.id === "today" && dueGoals.length > 0 && <span className="badge gold" style={{ marginLeft: "auto" }}>{dueGoals.length} due</span>}
-            </button>
-          ))}
-        </nav>
-        <div className="sidefoot">
-          <p className="small">admin@manishsinha.me</p>
-          <p className="small">Storage: {storage || "…"}</p>
-        </div>
-      </aside>
+      <Sidebar active={view} onNavigate={go} dueCount={dueGoals.length} />
 
       <main className="content">
         {note && <p className="badge gold">{note}</p>}

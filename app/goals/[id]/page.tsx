@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
 import { UnitSelect } from "@/components/unit-select";
+import { Sidebar } from "@/components/sidebar";
 import { ConfirmDelete } from "@/components/confirm-delete";
 
 type Metric = { importance?: string; id: string; name: string; unit: string; start: number; current: number; target: number; progress: number; logs: { at: string; value: number; note?: string }[] };
@@ -118,15 +119,7 @@ export default function GoalPage() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <nav>
-          {[["today", "◐", "Today"], ["goals", "◎", "Goals"], ["tasks", "☑", "Tasks"], ["habits", "↻", "Habits"], ["checkins", "✎", "Check-ins"], ["vision", "◉", "Vision"], ["settings", "⚙", "Settings"]].map(([v, icon, label]) => (
-            <a key={v} href={`/#${v}`} className={`navitem ${v === "goals" ? "active" : ""}`} style={{ textDecoration: "none" }}>
-              <span className="navicon">{icon}</span> {label}
-            </a>
-          ))}
-        </nav>
-      </aside>
+      <Sidebar active="goals" />
     <main className="content">
       <p className="eyebrow">{goal.parentId ? "Subgoal" : "Goal"} · <a href="/#goals">back to goals</a></p>
       <h1>{goal.title}</h1>

@@ -11,6 +11,7 @@ export const importanceLabel = (i?: string | null) =>
 
 export function ImportanceBadge({ value }: { value?: string | null }) {
   const v = value ?? "medium";
+  if (v === "medium") return null;
   return <Badge variant={v === "high" ? "default" : v === "low" ? "secondary" : "outline"}>{importanceLabel(v)}</Badge>;
 }
 
