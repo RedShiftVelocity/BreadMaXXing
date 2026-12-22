@@ -22,6 +22,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     favorite: typeof b.favorite === "boolean" ? b.favorite : undefined,
     deadline: b.deadline !== undefined ? (b.deadline ? String(b.deadline) : null) : undefined,
     importance: ['low','medium','high'].includes(b.importance) ? b.importance : undefined,
+    color: b.color !== undefined ? (b.color ? String(b.color) : null) : undefined,
+    years: Array.isArray(b.years) ? b.years.map(Number).filter(Boolean) : undefined,
+    perpetual: typeof b.perpetual === 'boolean' ? b.perpetual : undefined,
   });
   if (!goal) return err("goal not found", 404);
   const s = await snapshot();
