@@ -209,7 +209,7 @@ export default function GoalPage() {
         {(() => {
           const tm = metrics.find((m) => m.id === goal.targetMetricId);
           if (!tm || goal.targetValue == null) return null;
-          const done = (goal.targetDirection || "at-or-below") === "at-or-below" ? tm.current <= goal.targetValue : tm.current >= goal.targetValue;
+          const done = tm.logs.length > 0 && ((goal.targetDirection || "at-or-below") === "at-or-below" ? tm.current <= goal.targetValue : tm.current >= goal.targetValue);
           return <p className="mb-3"><Badge variant={done ? "default" : "secondary"}>{done ? "Completed" : "In progress"}: {tm.name} {tm.current} {tm.unit}, target {(goal.targetDirection || "at-or-below") === "at-or-below" ? "≤" : "≥"} {goal.targetValue} {tm.unit}</Badge></p>;
         })()}
         {note && <p className="mb-4"><Badge>{note}</Badge></p>}
