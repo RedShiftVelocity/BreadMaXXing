@@ -2,6 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { ImportanceBadge, ImportanceSelect } from "@/components/importance";
 import { UnitSelect } from "@/components/unit-select";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 
 type Metric = { id: string; name: string; unit: string; current: number; target: number; progress: number };
 type Goal = {
@@ -129,19 +133,22 @@ export default function Home() {
   const goalTitle = (id?: string | null) => goals.find((g) => g.id === id)?.title;
 
   const goalCard = (g: Goal) => (
-    <article className="card" key={g.id}>
-      <div className="card-head">
-        <h3><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></h3>
-        <ImportanceBadge value={g.importance} />
-      </div>
-      {g.why && <p className="why">{g.why}</p>}
+    <Card key={g.id} className="flex flex-col">
+      <CardHeader>
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle><a href={`/goals/${g.id}`} style={{ color: "inherit", textDecoration: "none" }}>{g.title}</a></CardTitle>
+          <ImportanceBadge value={g.importance} />
+        </div>
+        {g.why && <CardDescription>{g.why}</CardDescription>}
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col gap-3">
       {(g.checkinDue || g.favorite || g.area || deadlineLabel(g.deadline) || (g.tags ?? []).length > 0) && (
-        <div className="badges">
-          {g.checkinDue && <span className="badge gold">Check-in due</span>}
-          {g.favorite && <span className="badge gold">♥ favorite</span>}
-          {g.area && <span className="badge">{g.area}</span>}
-          {deadlineLabel(g.deadline) && <span className="badge gold">{deadlineLabel(g.deadline)}</span>}
-          {(g.tags ?? []).map((t) => <span className="badge" key={t}>#{t}</span>)}
+        <div className="flex flex-wrap gap-1.5">
+          {g.checkinDue && <Badge>Check-in due</Badge>}
+          {g.favorite && <Badge>♥ favorite</Badge>}
+          {g.area && <Badge variant="outline">{g.area}</Badge>}
+          {deadlineLabel(g.deadline) && <Badge>{deadlineLabel(g.deadline)}</Badge>}
+          {(g.tags ?? []).map((t) => <Badge variant="outline" key={t}>#{t}</Badge>)}
         </div>
       )}
       {g.primaryMetric && (
@@ -150,7 +157,7 @@ export default function Home() {
             <span className="name">{g.primaryMetric.name} (primary)</span>
             <span className="val">{g.primaryMetric.current} / {g.primaryMetric.target} {g.primaryMetric.unit}</span>
           </div>
-          <div className="bar"><i style={{ width: `${g.primaryMetric.progress}%` }} /></div>
+          <Progress value={g.primaryMetric.progress} />
           <span className="small">{g.primaryMetric.progress}% complete</span>
         </div>
       )}
@@ -160,12 +167,13 @@ export default function Home() {
             <span className="name">{m.name} (secondary)</span>
             <span className="val">{m.current} / {m.target} {m.unit}</span>
           </div>
-          <div className="bar"><i style={{ width: `${m.progress}%` }} /></div>
+          <Progress value={m.progress} />
         </div>
       ))}
-      {g.subgoals.length > 0 && <div className="badges">{g.subgoals.map((s) => <a className="badge" key={s.id} href={`/goals/${s.id}`}>↳ {s.title}</a>)}</div>}
-      <p className="small card-foot"><a href={`/goals/${g.id}`}>Open goal →</a></p>
-    </article>
+      {g.subgoals.length > 0 && <div className="flex flex-wrap gap-1.5">{g.subgoals.map((s) => <a className="badge" key={s.id} href={`/goals/${s.id}`}>↳ {s.title}</a>)}</div>}
+      </CardContent>
+      <CardFooter className="mt-auto"><a href={`/goals/${g.id}`} className="text-sm">Open goal →</a></CardFooter>
+    </Card>
   );
 
   const checkinForm = (
@@ -179,7 +187,7 @@ export default function Home() {
       <input value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} />
       <label>What happened? Progress, problems, notes</label>
       <textarea rows={2} value={checkin.found} onChange={(e) => setCheckin({ ...checkin, found: e.target.value })} />
-      <p><button type="submit">Save check-in</button></p>
+      <p><Button type="submit">Save check-in</Button></p>
     </form>
   );
 
@@ -278,7 +286,7 @@ export default function Home() {
               <UnitSelect value={form.metricUnit} onChange={(v) => setForm({ ...form, metricUnit: v })} />
               <label>Target</label>
               <input type="number" value={form.metricTarget} onChange={(e) => setForm({ ...form, metricTarget: e.target.value })} />
-              <p><button type="submit">Add goal</button></p>
+              <p><Button type="submit">Add goal</Button></p>
               <p className="small">You can add secondary metrics, subgoals, tasks and photos on the goal page.</p>
             </form>
           </>
@@ -299,7 +307,7 @@ export default function Home() {
               {tasks.length === 0 && <p className="small">No tasks yet.</p>}
               <form onSubmit={addTask} style={{ display: "flex", gap: 8, marginTop: 10 }}>
                 <input required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" />
-                <button type="submit">Add task</button>
+                <Button type="submit">Add task</Button>
               </form>
             </div>
           </>
@@ -321,7 +329,7 @@ export default function Home() {
               <form onSubmit={async (e) => { e.preventDefault(); await post("/api/habits", { title: habitTitle }); setHabitTitle(""); load(); }}
                 style={{ display: "flex", gap: 8, marginTop: 10 }}>
                 <input required value={habitTitle} onChange={(e) => setHabitTitle(e.target.value)} placeholder="e.g. Evening walk" />
-                <button type="submit">Add habit</button>
+                <Button type="submit">Add habit</Button>
               </form>
             </div>
           </>
