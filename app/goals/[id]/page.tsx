@@ -434,7 +434,7 @@ export default function GoalPage() {
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="flex items-center gap-2">
                       <LinkControl fromType="metric" fromId={m.id} goals={allGoals} onDone={() => { setNote("Linked."); load(); }} />
-                      <span className="font-semibold">{m.name} {m.via ? `(via ${m.via})` : i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
+                      <span className="font-semibold">{m.name} {i === 0 && goal.primaryMetric ? "(primary)" : "(secondary)"}</span></span>
                     <span className="whitespace-nowrap text-sm text-muted-foreground">{m.logs.length ? `${m.current} ${m.unit}` : "no value yet"}</span>
                   </div>
                   {(() => {

@@ -36,5 +36,10 @@ export async function PATCH(req: Request) {
     const m = await promoteMetric(String(b.id));
     return m ? ok({ ...m, progress: progress(m) }) : err("metric not found", 404);
   }
+  if (b.goalId && b.id) {
+    const { moveMetric } = await import("@/lib/store");
+    const m = await moveMetric(String(b.id), String(b.goalId));
+    return m ? ok({ ...m, progress: progress(m) }) : err("metric not found", 404);
+  }
   return err("nothing to patch");
 }
