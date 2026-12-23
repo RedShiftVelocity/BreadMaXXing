@@ -63,3 +63,6 @@ Read this before touching UI. Do not make Manish repeat these.
     you do anything with it (log value, importance, delete).
 23. Compact padding. Cards ~14px, empty states one tight line.
     No big empty boxes (Manish, 22 Dec 2026 screenshot).
+24. URLs: /manish is top level, /manish/goals list,
+    /manish/goals/<id> goal, /manish/goals/<id>/subgoals/<subId> subgoal.
+    Back from subgoal goes to its parent goal, never all goals.

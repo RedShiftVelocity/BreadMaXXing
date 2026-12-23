@@ -40,8 +40,8 @@ export function deadlineLabel(deadline?: string | null): string | null {
 }
 const AREAS = ["Health", "Work", "Money", "Family", "Friends", "Learning", "Home", "Fun", "Spirit"];
 
-export default function Home() {
-  const [view, setView] = useState<View>("today");
+export function Home({ initialView }: { initialView?: View } = {}) {
+  const [view, setView] = useState<View>(initialView ?? "today");
   const [goals, setGoals] = useState<Goal[]>([]);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
@@ -151,7 +151,7 @@ export default function Home() {
         <div className="flex items-start justify-between gap-3">
           <CardTitle className="flex items-center gap-2">
             {g.color && <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border border-neutral-300" style={{ background: g.color }} />}
-            <a href={`/goals/${g.id}`} className="text-inherit no-underline hover:underline">{g.title}</a>
+            <a href={`/manish/goals/${g.id}`} className="text-inherit no-underline hover:underline">{g.title}</a>
           </CardTitle>
           <ImportanceBadge value={g.importance} />
         </div>
@@ -191,13 +191,13 @@ export default function Home() {
           <div className="flex flex-wrap gap-1.5">
             {g.subgoals.map((s) => (
               <Badge variant="outline" key={s.id}>
-                <a href={`/goals/${s.id}`} className="text-inherit no-underline">↳ {s.title}</a>
+                <a href={`/manish/goals/${g.id}/subgoals/${s.id}`} className="text-inherit no-underline">↳ {s.title}</a>
               </Badge>
             ))}
           </div>
         )}
       </CardContent>
-      <CardFooter className="mt-auto"><a href={`/goals/${g.id}`} className="text-sm">Open goal →</a></CardFooter>
+      <CardFooter className="mt-auto"><a href={`/manish/goals/${g.id}`} className="text-sm">Open goal →</a></CardFooter>
     </Card>
   );
 
@@ -406,7 +406,7 @@ export default function Home() {
                     <CardContent className="flex flex-col gap-1">
                       {inArea.length === 0
                         ? <p className="text-sm text-muted-foreground">No goals in this area.</p>
-                        : inArea.map((g) => <p key={g.id}><a href={`/goals/${g.id}`}>{g.title}</a></p>)}
+                        : inArea.map((g) => <p key={g.id}><a href={`/manish/goals/${g.id}`}>{g.title}</a></p>)}
                     </CardContent>
                   </Card>
                 );
@@ -565,3 +565,5 @@ export default function Home() {
     </div>
   );
 }
+
+export default Home;
