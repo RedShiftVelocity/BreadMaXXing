@@ -298,17 +298,17 @@ export default function Home() {
                     const pts = vals.map((v, i) => `${vals.length === 1 ? 60 : (i / (vals.length - 1)) * 120},${34 - ((v - lo) / span) * 30}`).join(" ");
                     return (
                       <button key={m.id} type="button" onClick={() => setOpenMetric({ m, goalTitle: g.title })}
-                        className="w-[160px] shrink-0 rounded-lg border bg-white p-2.5 text-left hover:bg-neutral-50">
+                        className="w-[160px] shrink-0 rounded-lg border bg-card p-2.5 text-left hover:bg-accent">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate text-xs font-semibold">{m.name}</span>
                           <span className="text-xs text-muted-foreground">{vals.length ? `${m.current} ${m.unit}` : "—"}</span>
                         </span>
                         <svg viewBox="0 0 120 36" className="mt-1 h-9 w-full" aria-hidden>
                           {vals.length > 1
-                            ? <polyline points={pts} fill="none" stroke="#171717" strokeWidth="1.5" />
+                            ? <polyline points={pts} fill="none" stroke="#828fff" strokeWidth="1.5" />
                             : vals.length === 1
-                              ? <circle cx="60" cy="18" r="2.5" fill="#171717" />
-                              : <line x1="0" y1="18" x2="120" y2="18" stroke="#d4d4d4" strokeDasharray="3 3" />}
+                              ? <circle cx="60" cy="18" r="2.5" fill="#828fff" />
+                              : <line x1="0" y1="18" x2="120" y2="18" stroke="#34343a" strokeDasharray="3 3" />}
                         </svg>
                         <span className="text-[11px] text-muted-foreground">{g.title}</span>
                       </button>
@@ -392,7 +392,7 @@ export default function Home() {
               <p className="text-lg leading-normal">{vision || "No vision written yet."}</p>
               <button type="button" aria-label="Edit vision" title="Edit vision"
                 onClick={() => { setVisionDraft(vision); setEditingVision(true); }}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-accent hover:text-foreground">
                 <Pencil size={13} />
               </button>
             </CardContent></Card>

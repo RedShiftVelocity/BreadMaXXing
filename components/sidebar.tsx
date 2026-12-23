@@ -21,7 +21,7 @@ export function Sidebar({ active, onNavigate, dueCount = 0 }: {
           const inner = (<>
             <Icon size={16} strokeWidth={2} /> {label}
             {id === "today" && dueCount > 0 && (
-              <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-neutral-900 px-1 text-[11px] font-semibold text-white">{dueCount}</span>
+              <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-white">{dueCount}</span>
             )}
           </>);
           return onNavigate ? (

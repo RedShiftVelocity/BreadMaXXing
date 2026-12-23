@@ -11,7 +11,7 @@ export function PlusMenu({ items }: { items: { label: string; onSelect: () => vo
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" aria-label="Add" title="Add"
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-input bg-white text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900">
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-input bg-card text-neutral-500 hover:bg-accent hover:text-foreground">
           <Plus size={14} />
         </button>
       </DropdownMenuTrigger>

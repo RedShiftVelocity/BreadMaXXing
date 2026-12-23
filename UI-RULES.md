@@ -26,8 +26,9 @@ Read this before touching UI. Do not make Manish repeat these.
 ## Components
 10. Use **shadcn/ui pre-built styled components** so widget formatting comes
     from the toolkit, not hand-rolled CSS. (@ui-sdk is headless only.)
-11. Vercel-style light dashboard: Geist font, Lucide icons, gray sidebar,
-    white content, black primary buttons.
+11. Linear style (DESIGN.md in repo): near-black canvas #010102, surface
+    ladder #0f1011/#141516, hairline borders, lavender #5e6ad2 accent only,
+    dense rows, Geist/Inter, Lucide icons.
 12. Plain legible words. No space/constellation language.
 13. Labels carry no redundant words: badge reads "Medium", not
     "Medium importance". Medium is implied — hide it where it is noise.
@@ -52,3 +53,11 @@ Read this before touching UI. Do not make Manish repeat these.
     preview, merge, repeat in smaller parts. One major feature per cycle.
 
 22. No "(primary)" / "(secondary)" labels on metrics. Name only.
+23. From a subgoal, back navigation goes to its parent top-level goal,
+    not to the list of all goals.
+24. Settings/metadata blocks are extremely compact: one wrapped line of
+    small label:value items, not a tall card of fields.
+25. On the Goals page, all metrics show at the top as small charts.
+    No Actions button there, and no Actions button on a metric card:
+    click a metric to open it, and only inside the opened metric can
+    you do anything with it (log value, importance, delete).
