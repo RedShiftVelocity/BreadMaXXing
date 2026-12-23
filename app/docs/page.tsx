@@ -31,7 +31,7 @@ export default function Docs() {
           ))}
         </div>
       </CardContent></Card>
-      <Separator className="my-5" />
+      <Separator className="my-3" />
       <p className="text-sm text-muted-foreground">Auth later; default user admin@manishsinha.me for now.
         Scoped agent tokens + approval modes are next.</p>
       <p className="mt-3"><Button variant="outline" asChild><a href="/" className="no-underline hover:no-underline">← Back to goals</a></Button></p>

@@ -39,7 +39,7 @@ function LinkControl({ fromType, fromId, goals, onDone }: {
         <DialogContent>
           <DialogTitle>Link to a goal</DialogTitle>
           <DialogDescription>Pick the goal and how it relates, then confirm.</DialogDescription>
-          <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => {
+          <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => {
             e.preventDefault();
             if (!toId) return;
             await fetch("/api/relations", { method: "POST", headers: { "content-type": "application/json" },
@@ -241,7 +241,7 @@ export default function GoalPage() {
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-accent hover:text-foreground"><Pencil size={13} /></button>
         </div>
 
-        <Card className="mt-3.5"><CardContent className="flex flex-col gap-4 pt-5">
+        <Card className="mt-3.5"><CardContent className="flex flex-col gap-3 pt-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild><Button variant="outline">Actions</Button></DropdownMenuTrigger>
@@ -287,8 +287,8 @@ export default function GoalPage() {
           <DialogContent>
             <DialogTitle>Edit {editField === "area" ? "Life area" : editField === "years" ? "Applies for years" : editField === "target" ? "Goal target" : editField ? editField[0].toUpperCase() + editField.slice(1) : ""}</DialogTitle>
             <DialogDescription>Changes save as you pick. Only this field is shown.</DialogDescription>
-            <div className="mt-4 flex flex-col gap-4">
-          <div className="flex flex-col gap-4">
+            <div className="mt-3 flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
             {editField === "area" && (
             <div className="flex flex-col gap-1.5">
               <Label>Life area</Label>
@@ -389,7 +389,7 @@ export default function GoalPage() {
           </div>
             </div>
             {editField === "cadence" && (
-              <div className="mt-4 flex flex-col gap-1.5">
+              <div className="mt-3 flex flex-col gap-1.5">
                 <Label>Check in</Label>
                 <Select value={goal.checkinCadence || "__whenever"} onValueChange={async (v) => {
                   const cadence = v === "__whenever" ? null : v;
@@ -406,7 +406,7 @@ export default function GoalPage() {
                 </Select>
               </div>
             )}
-            <div className="mt-4 flex justify-end"><Button onClick={() => setEditField(null)}>Done</Button></div>
+            <div className="mt-3 flex justify-end"><Button onClick={() => setEditField(null)}>Done</Button></div>
           </DialogContent>
         </Dialog>
 
@@ -414,7 +414,7 @@ export default function GoalPage() {
           <DialogContent>
             <DialogTitle>Edit goal</DialogTitle>
             <DialogDescription>Update the name and why, then confirm to save.</DialogDescription>
-            <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); setConfirmAction("edit-save"); }}>
+            <form className="mt-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); setConfirmAction("edit-save"); }}>
               <div className="flex flex-col gap-1.5">
                 <Label>Goal name</Label>
                 <Input required autoFocus value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} />
@@ -432,11 +432,11 @@ export default function GoalPage() {
         </Dialog>
 
         <h2>Metrics</h2>
-        {metrics.length === 0 && <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">No metrics yet. Use + above, then Add Metric.</p></CardContent></Card>}
+        {metrics.length === 0 && <Card><CardContent className="pt-3.5"><p className="text-sm text-muted-foreground">No metrics yet. Use + above, then Add Metric.</p></CardContent></Card>}
         <div className="grid">
           {metrics.map((m, i) => (
             <Card key={m.id} className="flex flex-col">
-              <CardContent className="flex flex-1 flex-col gap-3 pt-5">
+              <CardContent className="flex flex-1 flex-col gap-3 pt-3.5">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2.5">
                     <span className="flex items-center gap-2">
@@ -480,7 +480,7 @@ export default function GoalPage() {
         </CardContent></Card>
 
         {!goal.parentId && <><h2>Subgoals</h2>
-        <Card><CardContent className="flex flex-col gap-3 pt-5">
+        <Card><CardContent className="flex flex-col gap-3 pt-3.5">
           {goal.subgoals.length > 0
             ? <div className="flex flex-col gap-2">{goal.subgoals.map((s) => (
                 <div key={s.id} className="flex items-center gap-2">
@@ -492,7 +492,7 @@ export default function GoalPage() {
         </CardContent></Card></>}
 
         <h2>Photos &amp; attachments</h2>
-        <Card><CardContent className="flex flex-col gap-4 pt-5">
+        <Card><CardContent className="flex flex-col gap-3 pt-3.5">
           {goal.attachments.length > 0 ? (
             <div className="grid">
               {goal.attachments.map((a) => (
@@ -517,21 +517,21 @@ export default function GoalPage() {
             <DialogTitle>{addKind === "subgoal" ? "Add Subgoal" : addKind === "task" ? "Add Task" : addKind === "checkin" ? "Add Check-in" : "Add Metric"}</DialogTitle>
             <DialogDescription>Added under {goal.title}.</DialogDescription>
             {addKind === "subgoal" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addSubgoal(e); setAddKind(null); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { await addSubgoal(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5"><Label>Subgoal name</Label>
                   <Input required autoFocus value={subTitle} onChange={(e) => setSubTitle(e.target.value)} placeholder="Subgoal name" /></div>
                 <Button type="submit">Add subgoal</Button>
               </form>
             )}
             {addKind === "task" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addTask(e); setAddKind(null); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { await addTask(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5"><Label>Task name</Label>
                   <Input required autoFocus value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" /></div>
                 <Button type="submit">Add task</Button>
               </form>
             )}
             {addKind === "checkin" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addCheckin(e); setAddKind(null); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { await addCheckin(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5"><Label>What did you work on?</Label>
                   <Input autoFocus value={checkin.lookingFor} onChange={(e) => setCheckin({ ...checkin, lookingFor: e.target.value })} /></div>
                 <div className="flex flex-col gap-1.5"><Label>What happened? Progress, problems, notes</Label>
@@ -540,7 +540,7 @@ export default function GoalPage() {
               </form>
             )}
             {addKind === "metric" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addSecondary(e); setAddKind(null); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { await addSecondary(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5"><Label>Name</Label>
                   <Input required autoFocus value={sec.name} onChange={(e) => setSec({ ...sec, name: e.target.value })} placeholder="e.g. Weight" /></div>
                 <div className="flex flex-col gap-1.5"><Label>Unit</Label>
@@ -564,7 +564,7 @@ export default function GoalPage() {
               {confirmAction === "delete" ? "This deletes the goal and everything under it. This cannot be undone." :
                confirmAction === "done" ? "You can change this later from Actions." : "The goal name and why will be updated."}
             </DialogDescription>
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-3 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setConfirmAction(null)}>Cancel</Button>
               <Button variant={confirmAction === "delete" ? "destructive" : "default"} onClick={async () => {
                 if (confirmAction === "delete") { await fetch(`/api/goals/${goal.id}`, { method: "DELETE" }); location.href = "/"; return; }
@@ -586,7 +586,7 @@ export default function GoalPage() {
           <DialogContent>
             <DialogTitle>Log value</DialogTitle>
             <DialogDescription>{metrics.find((m) => m.id === logMetricId)?.name}</DialogDescription>
-            <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => {
+            <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => {
               e.preventDefault();
               const m = metrics.find((x) => x.id === logMetricId); if (m) await logMetric(m);
               setLogMetricId(null);
@@ -609,7 +609,7 @@ export default function GoalPage() {
             <DialogDescription>Confirm to continue.</DialogDescription>
             {metricConfirm?.kind === "importance" ? (
               <>
-                <div className="mt-4 flex gap-2" role="group" aria-label="Importance">
+                <div className="mt-3 flex gap-2" role="group" aria-label="Importance">
                   {["low", "medium", "high"].map((v) => (
                     <Button key={v} type="button" variant={metricImportancePick === v ? "default" : "outline"}
                       aria-pressed={metricImportancePick === v} onClick={() => setMetricImportancePick(v)}>
@@ -617,13 +617,13 @@ export default function GoalPage() {
                     </Button>
                   ))}
                 </div>
-                <div className="mt-4 flex justify-end gap-2">
+                <div className="mt-3 flex justify-end gap-2">
                   <Button variant="outline" onClick={() => setMetricConfirm(null)}>Cancel</Button>
                   <Button onClick={async () => { await patch("/api/metrics", { id: metricConfirm.id, importance: metricImportancePick }); setMetricConfirm(null); load(); }}>Confirm</Button>
                 </div>
               </>
             ) : (
-              <div className="mt-4 flex justify-end gap-2">
+              <div className="mt-3 flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setMetricConfirm(null)}>Cancel</Button>
                 <Button variant={metricConfirm?.kind === "delete" ? "destructive" : "default"} onClick={async () => {
                   if (!metricConfirm) return;
