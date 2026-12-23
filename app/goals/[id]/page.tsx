@@ -103,8 +103,8 @@ function Spark({ m, target }: { m: Metric; target?: number }) {
   const ty = 36 - ((effTarget - lo) / span) * 32;
   return (
     <svg viewBox="0 0 100 40" style={{ width: "100%", height: 56 }} aria-label={`${m.name} trend`}>
-      <line x1="0" x2="100" y1={ty} y2={ty} stroke="#999" strokeDasharray="3 3" strokeWidth="0.7" />
-      <polyline points={xy} fill="none" stroke="#828fff" strokeWidth="1.6" />
+      <line x1="0" x2="100" y1={ty} y2={ty} stroke="#8a8f98" strokeDasharray="3 3" strokeWidth="0.8" />
+      <polyline points={xy} fill="none" stroke="#a5b4fc" strokeWidth="2" />
     </svg>
   );
 }
@@ -432,6 +432,7 @@ export default function GoalPage() {
         </Dialog>
 
         <h2>Metrics</h2>
+        {metrics.length === 0 && <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">No metrics yet. Use + above, then Add Metric.</p></CardContent></Card>}
         <div className="grid">
           {metrics.map((m, i) => (
             <Card key={m.id} className="flex flex-col">

@@ -263,7 +263,7 @@ export default function Home() {
 
             <h2>Check-ins due</h2>
             {dueGoals.length === 0
-              ? <p className="text-sm text-muted-foreground">No check-ins due. Set a cadence on a goal page to schedule them.</p>
+              ? <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">No check-ins due. Set a cadence on a goal page to schedule them.</p></CardContent></Card>
               : <div className="grid">{dueGoals.map(goalCard)}</div>}
 
             <h2>Tasks</h2>
@@ -301,16 +301,16 @@ export default function Home() {
                         className="w-[160px] shrink-0 rounded-lg border bg-card p-2.5 text-left hover:bg-accent">
                         <span className="flex items-baseline justify-between gap-2">
                           <span className="truncate text-xs font-semibold">{m.name}</span>
-                          <span className="text-xs text-muted-foreground">{vals.length ? `${m.current} ${m.unit}` : "—"}</span>
+                          <span className="text-xs text-muted-foreground">{vals.length ? `${m.current} ${m.unit}` : "no value yet"}</span>
                         </span>
                         <svg viewBox="0 0 120 36" className="mt-1 h-9 w-full" aria-hidden>
                           {vals.length > 1
-                            ? <polyline points={pts} fill="none" stroke="#828fff" strokeWidth="1.5" />
+                            ? <polyline points={pts} fill="none" stroke="#a5b4fc" strokeWidth="2" />
                             : vals.length === 1
-                              ? <circle cx="60" cy="18" r="2.5" fill="#828fff" />
-                              : <line x1="0" y1="18" x2="120" y2="18" stroke="#34343a" strokeDasharray="3 3" />}
+                              ? <circle cx="60" cy="18" r="3" fill="#a5b4fc" />
+                              : <line x1="0" y1="18" x2="120" y2="18" stroke="#62666d" strokeDasharray="4 3" strokeWidth="1.5" />}
                         </svg>
-                        <span className="text-[11px] text-muted-foreground">{g.title}</span>
+                        <span className="text-xs text-muted-foreground">{g.title}</span>
                       </button>
                     );
                   })}
@@ -365,7 +365,7 @@ export default function Home() {
         {view === "checkins" && (
           <>
             {viewHeader("Check-ins")}
-            {checkins.length === 0 && <p className="text-sm text-muted-foreground">No check-ins yet. Use + to add one.</p>}
+            {checkins.length === 0 && <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">No check-ins yet. Use + to add one.</p></CardContent></Card>}
             <div className="grid">
               {checkins.map((c) => (
                 <Card key={c.id}>
@@ -392,8 +392,8 @@ export default function Home() {
               <p className="text-lg leading-normal">{vision || "No vision written yet."}</p>
               <button type="button" aria-label="Edit vision" title="Edit vision"
                 onClick={() => { setVisionDraft(vision); setEditingVision(true); }}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-accent hover:text-foreground">
-                <Pencil size={13} />
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground">
+                <Pencil size={13} /> Edit
               </button>
             </CardContent></Card>
             <h2>Life areas</h2>
@@ -421,9 +421,9 @@ export default function Home() {
             <Card><CardContent className="flex flex-col items-start gap-4 pt-5">
               <div className="flex flex-col gap-1">
                 <p><b>Account:</b> admin@manishsinha.me <span className="text-sm text-muted-foreground">(sign-in comes later)</span></p>
-                <p><b>Storage:</b> {storage}</p>
+                <p><b>Storage:</b> {storage ? storage[0].toUpperCase() + storage.slice(1) : "…"}</p>
               </div>
-              <Button asChild><a href="/api/export">Export my data (JSON)</a></Button>
+              <Button asChild><a href="/api/export" className="text-white hover:no-underline">Export my data (JSON)</a></Button>
               <div>
                 <Button variant="outline" type="button" onClick={() => importRef.current?.click()}>Import an export file</Button>
                 <input ref={importRef} type="file" accept="application/json" className="hidden" aria-hidden="true" tabIndex={-1} onChange={importFile} />
