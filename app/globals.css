@@ -37,16 +37,16 @@ a:hover{text-decoration:underline}
 h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:0 0 6px}
 h2{font-size:14px;font-weight:600;letter-spacing:0;margin:24px 0 8px;color:#d0d6e0}
 h3{font-size:15px;font-weight:600;margin:0}
-.sub{color:#8a8f98;margin:0 0 16px}
-.eyebrow{color:#8a8f98;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:600;margin:0 0 8px}
+.sub{color:#a8adb8;margin:0 0 16px}
+.eyebrow{color:#a8adb8;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:600;margin:0 0 8px}
 code{background:#141516;border:1px solid var(--border);padding:1px 6px;border-radius:5px;font-size:13px}
-footer{margin-top:40px;color:#62666d;font-size:13px;border-top:1px solid var(--border);padding-top:14px}
+footer{margin-top:40px;color:#8a8f98;font-size:13px;border-top:1px solid var(--border);padding-top:14px}
 
 /* shell */
 .topbar{height:48px;background:#010102;border-bottom:1px solid var(--border);
   display:flex;align-items:center;gap:12px;padding:0 20px;position:sticky;top:0;z-index:20}
 .topbar .logo{font-weight:700;font-size:16px}
-.topbar .crumb{color:#62666d}
+.topbar .crumb{color:#8a8f98}
 .topbar .spacer{flex:1}
 .avatar{width:24px;height:24px;border-radius:50%;background:#5e6ad2;color:#fff;
   display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
@@ -75,5 +75,5 @@ form.card{max-width:640px}
 .navitem:hover{background:#141516;color:#f7f8f8;text-decoration:none}
 .navitem.active{background:#1c1d1f;color:#f7f8f8;font-weight:500}
 .sidefoot{margin-top:auto;border-top:1px solid var(--border);padding:12px 10px 2px}
-.content{max-width:1100px;margin:0;padding:32px 40px 72px}
+.content{max-width:1280px;margin:0;padding:32px 40px 72px}
 body{background:#010102;color:#f7f8f8}
