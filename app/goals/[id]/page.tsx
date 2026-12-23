@@ -32,7 +32,7 @@ function LinkControl({ fromType, fromId, goals, onDone }: {
     <>
       <button type="button" aria-label="Link" title="Link"
         onClick={() => setOpen(true)}
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-input bg-white text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900">
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-input bg-card text-neutral-500 hover:bg-accent hover:text-foreground">
         <Link2 size={14} />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -104,7 +104,7 @@ function Spark({ m, target }: { m: Metric; target?: number }) {
   return (
     <svg viewBox="0 0 100 40" style={{ width: "100%", height: 56 }} aria-label={`${m.name} trend`}>
       <line x1="0" x2="100" y1={ty} y2={ty} stroke="#999" strokeDasharray="3 3" strokeWidth="0.7" />
-      <polyline points={xy} fill="none" stroke="#171717" strokeWidth="1.6" />
+      <polyline points={xy} fill="none" stroke="#828fff" strokeWidth="1.6" />
     </svg>
   );
 }
@@ -236,9 +236,9 @@ export default function GoalPage() {
         {note && <p className="mb-4"><Badge>{note}</Badge></p>}
         <div className="flex flex-wrap items-center gap-2.5">
           {goal.checkinDue && <Badge>Check-in due</Badge>}
-          <span className="text-sm text-muted-foreground">Check in: <span className="font-medium text-neutral-900">{goal.checkinCadence || "whenever"}</span></span>
+          <span className="text-sm text-muted-foreground">Check in: <span className="font-medium text-foreground">{goal.checkinCadence || "whenever"}</span></span>
           <button type="button" aria-label="Edit check-in cadence" title="Edit check-in cadence" onClick={() => setEditField("cadence")}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900"><Pencil size={13} /></button>
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-neutral-400 hover:bg-accent hover:text-foreground"><Pencil size={13} /></button>
         </div>
 
         <Card className="mt-3.5"><CardContent className="flex flex-col gap-4 pt-5">
@@ -275,7 +275,7 @@ export default function GoalPage() {
                   </dd>
                 </div>
                 <button type="button" aria-label={`Edit ${label}`} title={`Edit ${label}`} onClick={() => setEditField(field)}
-                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 hover:bg-neutral-100 hover:text-neutral-900">
+                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-neutral-400 hover:bg-accent hover:text-foreground">
                   <Pencil size={11} />
                 </button>
               </div>
@@ -339,14 +339,14 @@ export default function GoalPage() {
                         const years = on ? (goal.years ?? []).filter((v) => v !== y) : [...(goal.years ?? []), y].sort();
                         await patch(`/api/goals/${goal.id}`, { years }); setNote(`Years: ${years.join(", ") || "none"}.`); load();
                       }}
-                      className={on ? "h-8 rounded-md bg-neutral-900 px-3 text-sm font-medium text-white" : "h-8 rounded-md border border-input bg-white px-3 text-sm hover:bg-neutral-50"}>
+                      className={on ? "h-8 rounded-md bg-primary px-3 text-sm font-medium text-white" : "h-8 rounded-md border border-input bg-card px-3 text-sm hover:bg-accent"}>
                       {y}
                     </button>
                   );
                 })}
                 <button type="button" aria-pressed={Boolean(goal.perpetual)}
                   onClick={async () => { await patch(`/api/goals/${goal.id}`, { perpetual: !goal.perpetual }); setNote(goal.perpetual ? "Perpetual off." : "Perpetual goal."); load(); }}
-                  className={goal.perpetual ? "h-8 rounded-md bg-neutral-900 px-3 text-sm font-medium text-white" : "h-8 rounded-md border border-input bg-white px-3 text-sm hover:bg-neutral-50"}>
+                  className={goal.perpetual ? "h-8 rounded-md bg-primary px-3 text-sm font-medium text-white" : "h-8 rounded-md border border-input bg-card px-3 text-sm hover:bg-accent"}>
                   Perpetual
                 </button>
               </div>
