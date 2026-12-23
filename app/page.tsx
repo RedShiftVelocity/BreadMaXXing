@@ -267,13 +267,13 @@ export default function Home() {
               : <div className="grid">{dueGoals.map(goalCard)}</div>}
 
             <h2>Tasks</h2>
-            <Card><CardContent className="divide-y pt-2">
+            <Card><CardContent className="divide-y pt-1">
               {openTasks.map((t) => taskRow(t, false))}
               {openTasks.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No open tasks.</p>}
             </CardContent></Card>
 
             <h2>Habits</h2>
-            <Card><CardContent className="divide-y pt-2">
+            <Card><CardContent className="divide-y pt-1">
               {habits.map((h) => habitRow(h, false))}
               {habits.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No habits yet. Use + to add one.</p>}
             </CardContent></Card>
@@ -341,7 +341,7 @@ export default function Home() {
         {view === "tasks" && (
           <>
             {viewHeader("Tasks")}
-            <Card><CardContent className="pt-2">
+            <Card><CardContent className="pt-1">
               <div className="divide-y">
                 {tasks.map((t) => taskRow(t, true))}
                 {tasks.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No tasks yet. Use + to add one.</p>}
@@ -353,7 +353,7 @@ export default function Home() {
         {view === "habits" && (
           <>
             {viewHeader("Habits")}
-            <Card><CardContent className="pt-2">
+            <Card><CardContent className="pt-1">
               <div className="divide-y">
                 {habits.map((h) => habitRow(h, true))}
                 {habits.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No habits yet. Use + to add one.</p>}
