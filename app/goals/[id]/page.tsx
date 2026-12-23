@@ -475,7 +475,7 @@ export default function GoalPage() {
                   onDelete={async () => { await fetch(`/api/tasks?id=${t.id}`, { method: "DELETE" }); load(); }} />
               </div>
             ))}
-            {goal.tasks.length === 0 && <p className="py-3 text-sm text-muted-foreground">No tasks yet.</p>}
+            {goal.tasks.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No tasks yet.</p>}
           </div>
         </CardContent></Card>
 

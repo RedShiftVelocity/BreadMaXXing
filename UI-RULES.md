@@ -61,3 +61,5 @@ Read this before touching UI. Do not make Manish repeat these.
     No Actions button there, and no Actions button on a metric card:
     click a metric to open it, and only inside the opened metric can
     you do anything with it (log value, importance, delete).
+23. Compact padding. Cards ~14px, empty states one tight line.
+    No big empty boxes (Manish, 22 Dec 2026 screenshot).
