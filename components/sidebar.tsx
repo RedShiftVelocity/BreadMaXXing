@@ -33,7 +33,6 @@ export function Sidebar({ active, onNavigate, dueCount = 0 }: {
       </nav>
       <div className="sidefoot">
         <p className="small" style={{ margin: 0 }}>admin@manishsinha.me</p>
-        <p className="small" style={{ margin: 0 }}>Storage: Neon</p>
       </div>
     </aside>
   );

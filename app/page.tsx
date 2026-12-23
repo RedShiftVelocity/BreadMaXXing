@@ -423,7 +423,7 @@ export default function Home() {
                 <p><b>Account:</b> admin@manishsinha.me <span className="text-sm text-muted-foreground">(sign-in comes later)</span></p>
                 <p><b>Storage:</b> {storage ? storage[0].toUpperCase() + storage.slice(1) : "…"}</p>
               </div>
-              <Button asChild><a href="/api/export" className="text-white hover:no-underline">Export my data (JSON)</a></Button>
+              <Button asChild><a href="/api/export" className="!text-white hover:no-underline">Export my data (JSON)</a></Button>
               <div>
                 <Button variant="outline" type="button" onClick={() => importRef.current?.click()}>Import an export file</Button>
                 <input ref={importRef} type="file" accept="application/json" className="hidden" aria-hidden="true" tabIndex={-1} onChange={importFile} />
