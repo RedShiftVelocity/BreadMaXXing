@@ -35,12 +35,12 @@ body{margin:0;min-height:100vh;
 a{color:#828fff;text-decoration:none}
 a:hover{text-decoration:underline}
 h1{font-size:24px;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:0 0 6px}
-h2{font-size:14px;font-weight:600;letter-spacing:0;margin:24px 0 8px;color:#d0d6e0}
+h2{font-size:14px;font-weight:600;letter-spacing:0;margin:16px 0 6px;color:#d0d6e0}
 h3{font-size:15px;font-weight:600;margin:0}
-.sub{color:#a8adb8;margin:0 0 16px}
+.sub{color:#a8adb8;margin:0 0 10px}
 .eyebrow{color:#a8adb8;text-transform:uppercase;letter-spacing:.06em;font-size:12px;font-weight:600;margin:0 0 8px}
 code{background:#141516;border:1px solid var(--border);padding:1px 6px;border-radius:5px;font-size:13px}
-footer{margin-top:40px;color:#8a8f98;font-size:13px;border-top:1px solid var(--border);padding-top:14px}
+footer{margin-top:24px;color:#8a8f98;font-size:13px;border-top:1px solid var(--border);padding-top:10px}
 
 /* shell */
 .topbar{height:48px;background:#010102;border-bottom:1px solid var(--border);
@@ -52,11 +52,11 @@ footer{margin-top:40px;color:#8a8f98;font-size:13px;border-top:1px solid var(--b
   display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
 .shell{display:flex;min-height:calc(100vh - 52px)}
 .sidebar{width:216px;flex:none;background:#fff;border-right:1px solid var(--border);
-  padding:14px 10px;display:flex;flex-direction:column}
+  padding:10px 8px;display:flex;flex-direction:column}
 .sidefoot{margin-top:auto;border-top:1px solid var(--border);padding:12px 10px 2px}
 .content{flex:1;min-width:0;max-width:1200px;margin:0 auto;width:100%;padding:28px 32px 72px}
-.wrap{max-width:880px;margin:0 auto;padding:28px 20px 72px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:stretch}
+.wrap{max-width:880px;margin:0 auto;padding:20px 20px 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px;align-items:start}
 
 @media (max-width:720px){
   .shell{flex-direction:column}
@@ -69,11 +69,11 @@ footer{margin-top:40px;color:#8a8f98;font-size:13px;border-top:1px solid var(--b
 
 form.card{max-width:640px}
 /* sidebar nav (shell) */
-.sidebar{width:220px;background:#0a0a0b;position:sticky;top:48px;height:calc(100vh - 48px);padding:14px 10px;display:flex;flex-direction:column}
+.sidebar{width:220px;background:#0a0a0b;position:sticky;top:48px;height:calc(100vh - 48px);padding:10px 8px;display:flex;flex-direction:column}
 .sidebar nav{display:flex;flex-direction:column;gap:2px}
 .navitem{display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;border-radius:6px;color:#d0d6e0;font-size:13.5px;border:0;background:transparent;width:100%;text-align:left;cursor:pointer;text-decoration:none}
 .navitem:hover{background:#141516;color:#f7f8f8;text-decoration:none}
 .navitem.active{background:#1c1d1f;color:#f7f8f8;font-weight:500}
 .sidefoot{margin-top:auto;border-top:1px solid var(--border);padding:12px 10px 2px}
-.content{max-width:1280px;margin:0;padding:32px 40px 72px}
+.content{max-width:1280px;margin:0;padding:20px 28px 48px}
 body{background:#010102;color:#f7f8f8}

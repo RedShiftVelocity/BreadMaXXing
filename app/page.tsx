@@ -263,17 +263,17 @@ export default function Home() {
 
             <h2>Check-ins due</h2>
             {dueGoals.length === 0
-              ? <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">No check-ins due. Set a cadence on a goal page to schedule them.</p></CardContent></Card>
+              ? <Card><CardContent className="pt-3.5"><p className="text-sm text-muted-foreground">No check-ins due. Set a cadence on a goal page to schedule them.</p></CardContent></Card>
               : <div className="grid">{dueGoals.map(goalCard)}</div>}
 
             <h2>Tasks</h2>
-            <Card><CardContent className="divide-y pt-2">
+            <Card><CardContent className="divide-y pt-1">
               {openTasks.map((t) => taskRow(t, false))}
               {openTasks.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No open tasks.</p>}
             </CardContent></Card>
 
             <h2>Habits</h2>
-            <Card><CardContent className="divide-y pt-2">
+            <Card><CardContent className="divide-y pt-1">
               {habits.map((h) => habitRow(h, false))}
               {habits.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No habits yet. Use + to add one.</p>}
             </CardContent></Card>
@@ -341,7 +341,7 @@ export default function Home() {
         {view === "tasks" && (
           <>
             {viewHeader("Tasks")}
-            <Card><CardContent className="pt-2">
+            <Card><CardContent className="pt-1">
               <div className="divide-y">
                 {tasks.map((t) => taskRow(t, true))}
                 {tasks.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No tasks yet. Use + to add one.</p>}
@@ -353,7 +353,7 @@ export default function Home() {
         {view === "habits" && (
           <>
             {viewHeader("Habits")}
-            <Card><CardContent className="pt-2">
+            <Card><CardContent className="pt-1">
               <div className="divide-y">
                 {habits.map((h) => habitRow(h, true))}
                 {habits.length === 0 && <p className="py-1.5 text-sm text-muted-foreground">No habits yet. Use + to add one.</p>}
@@ -365,7 +365,7 @@ export default function Home() {
         {view === "checkins" && (
           <>
             {viewHeader("Check-ins")}
-            {checkins.length === 0 && <Card><CardContent className="pt-5"><p className="text-sm text-muted-foreground">No check-ins yet. Use + to add one.</p></CardContent></Card>}
+            {checkins.length === 0 && <Card><CardContent className="pt-3.5"><p className="text-sm text-muted-foreground">No check-ins yet. Use + to add one.</p></CardContent></Card>}
             <div className="grid">
               {checkins.map((c) => (
                 <Card key={c.id}>
@@ -388,7 +388,7 @@ export default function Home() {
         {view === "vision" && (
           <>
             <h1>Vision</h1>
-            <Card><CardContent className="flex flex-col items-start gap-3 pt-5">
+            <Card><CardContent className="flex flex-col items-start gap-3 pt-3.5">
               <p className="text-lg leading-normal">{vision || "No vision written yet."}</p>
               <button type="button" aria-label="Edit vision" title="Edit vision"
                 onClick={() => { setVisionDraft(vision); setEditingVision(true); }}
@@ -418,7 +418,7 @@ export default function Home() {
         {view === "settings" && (
           <>
             <h1>Settings</h1>
-            <Card><CardContent className="flex flex-col items-start gap-4 pt-5">
+            <Card><CardContent className="flex flex-col items-start gap-3 pt-3.5">
               <div className="flex flex-col gap-1">
                 <p><b>Account:</b> admin@manishsinha.me <span className="text-sm text-muted-foreground">(sign-in comes later)</span></p>
                 <p><b>Storage:</b> {storage ? storage[0].toUpperCase() + storage.slice(1) : "…"}</p>
@@ -441,7 +441,7 @@ export default function Home() {
             <DialogTitle>{addKind === "goal" ? "Add Goal" : addKind === "task" ? "Add Task" : addKind === "habit" ? "Add Habit" : "Add Check-in"}</DialogTitle>
             <DialogDescription>Fill this in and save.</DialogDescription>
             {addKind === "goal" && (
-              <form onSubmit={async (e) => { await addGoal(e); setAddKind(null); }} className="mt-4 grid gap-4 sm:grid-cols-2">
+              <form onSubmit={async (e) => { await addGoal(e); setAddKind(null); }} className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label>Goal name</Label>
                   <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Run a 10K" />
@@ -494,21 +494,21 @@ export default function Home() {
               </form>
             )}
             {addKind === "task" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addTask(e); setAddKind(null); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { await addTask(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5"><Label>Task name</Label>
                   <Input required autoFocus value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Task name" /></div>
                 <Button type="submit">Add task</Button>
               </form>
             )}
             {addKind === "habit" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { e.preventDefault(); await post("/api/habits", { title: habitTitle }); setHabitTitle(""); setAddKind(null); load(); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { e.preventDefault(); await post("/api/habits", { title: habitTitle }); setHabitTitle(""); setAddKind(null); load(); }}>
                 <div className="flex flex-col gap-1.5"><Label>Habit name</Label>
                   <Input required autoFocus value={habitTitle} onChange={(e) => setHabitTitle(e.target.value)} placeholder="e.g. Evening walk" /></div>
                 <Button type="submit">Add habit</Button>
               </form>
             )}
             {addKind === "checkin" && (
-              <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => { await addCheckin(e); setAddKind(null); }}>
+              <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => { await addCheckin(e); setAddKind(null); }}>
                 <div className="flex flex-col gap-1.5">
                   <Label>Goal (optional)</Label>
                   <Select value={checkin.goalId || "__general"} onValueChange={(v) => setCheckin({ ...checkin, goalId: v === "__general" ? "" : v })}>
@@ -533,7 +533,7 @@ export default function Home() {
           <DialogContent>
             <DialogTitle>Edit vision</DialogTitle>
             <DialogDescription>Where you want life to go.</DialogDescription>
-            <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); saveVision(); }}>
+            <form className="mt-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); saveVision(); }}>
               <div className="flex flex-col gap-1.5">
                 <Label>Your vision</Label>
                 <Textarea rows={4} value={visionDraft} onChange={(e) => setVisionDraft(e.target.value)} autoFocus />
@@ -549,7 +549,7 @@ export default function Home() {
           <DialogContent>
             <DialogTitle>{openMetric?.m.name}</DialogTitle>
             <DialogDescription>{openMetric?.goalTitle} · {openMetric?.m.logs?.length ? `${openMetric.m.current} ${openMetric.m.unit}` : "no value yet"}</DialogDescription>
-            <form className="mt-4 flex flex-col gap-4" onSubmit={async (e) => {
+            <form className="mt-3 flex flex-col gap-3" onSubmit={async (e) => {
               e.preventDefault();
               if (!openMetric || metricLog === "") return;
               await fetch(`/api/metrics/${openMetric.m.id}/logs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ value: Number(metricLog) }) });
